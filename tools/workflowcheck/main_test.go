@@ -145,6 +145,9 @@ func TestReleaseApprovals(t *testing.T) {
 	if !strings.Contains(src, "    needs: [checks, full-suite, macos, windows]\n") || strings.Contains(src, "continue-on-error") {
 		t.Error("a test job is not required before approval 1")
 	}
+	if !strings.Contains(src, "    needs: [draft, image, smoke-amd64, smoke-arm64, windows-amd64, windows-arm64]\n") {
+		t.Error("a test of the released files is not required before approval 2")
+	}
 	// The summaries run nothing of the tagged commit: no checkout, no script.
 	for _, id := range []string{"before-signing", "before-publishing"} {
 		i := strings.Index(src, "  "+id+":\n")

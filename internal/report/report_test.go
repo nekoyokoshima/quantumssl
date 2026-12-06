@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"runtime"
 	"testing"
 	"time"
 
@@ -58,7 +59,7 @@ func endpointReport(t *testing.T) *report.Report {
 	return &report.Report{
 		Tool: "QuantumSSL", Build: version.Info{Version: "test"}, Generated: testNow, Profile: rating.CNSA2,
 		RulesVersion: r.Version, RatingVersion: e.Config().Version, Disclaimer: report.Disclaimer,
-		Items: []report.Item{report.CertItem(`dir\p384.pem`, a, res), report.ErrorItem("bad.pem", errors.New("no certificate found"))},
+		Items: []report.Item{report.CertItem(filepath.Join("dir", "p384.pem"), a, res), report.ErrorItem("bad.pem", errors.New("no certificate found"))},
 	}
 }
 
@@ -88,10 +89,25 @@ func TestWrite_JSON(t *testing.T) {
 	var buf bytes.Buffer
 	require.NoError(t, report.Write(&buf, "json", endpointReport(t), report.Options{}))
 	out := buf.String()
-	assert.Contains(t, out, `"source": "dir\\p384.pem"`)
+	assert.Contains(t, out, `"source": "dir/p384.pem"`, "a path has / on every system")
 	assert.Contains(t, out, `"kind": "endpoint"`)
 	assert.Contains(t, out, `"baseline"`)
 	assert.Contains(t, out, `"error": "no certificate found"`)
+}
+
+// A backslash in a file name (possible everywhere but on Windows, where it separates folders) stays
+// and is escaped.
+func TestWrite_JSONBackslash(t *testing.T) {
+	t.Parallel()
+	want := `"source": "dir\\p384.pem"`
+	if runtime.GOOS == "windows" {
+		want = `"source": "dir/p384.pem"`
+	}
+	rep := endpointReport(t)
+	rep.Items = []report.Item{report.ErrorItem(`dir\p384.pem`, errors.New("x"))}
+	var buf bytes.Buffer
+	require.NoError(t, report.Write(&buf, "json", rep, report.Options{}))
+	assert.Contains(t, buf.String(), want)
 }
 
 func TestWrite_Markdown(t *testing.T) {

@@ -151,14 +151,15 @@ func TestDownloads_Signature(t *testing.T) {
 func TestDownloads_PastedCommands(t *testing.T) {
 	t.Parallel()
 	block, archive, unpacked := "Linux", "quantumssl_1.2.3_linux_amd64.tar.gz", "quantumssl"
-	shell := []string{"bash"}
+	shells := [][]string{{"bash"}}
 	switch runtime.GOOS {
 	case "darwin":
 		block, archive = "macOS", "quantumssl_1.2.3_darwin_arm64.tar.gz"
 	case "windows":
 		block, archive = "Windows (PowerShell)", "quantumssl_1.2.3_windows_amd64.zip"
 		unpacked = filepath.Join("quantumssl_1.2.3_windows_amd64", "quantumssl.exe")
-		shell = []string{"powershell", "-NoProfile", "-NonInteractive", "-Command"}
+		// Windows PowerShell 5.1, which every Windows has, and PowerShell 7.
+		shells = [][]string{{"powershell", "-NoProfile", "-NonInteractive", "-Command"}, {"pwsh", "-NoProfile", "-NonInteractive", "-Command"}}
 	}
 	served := t.TempDir()
 	for _, n := range []string{archive, "checksums.txt"} {
@@ -199,21 +200,31 @@ func TestDownloads_PastedCommands(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			dir := t.TempDir()
-			require.NoError(t, os.WriteFile(filepath.Join(dir, archive), packed.Bytes(), 0o600))
-			require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(c.sums), 0o600))
-			args := shell
-			if runtime.GOOS == "windows" {
-				args = append(slices.Clone(shell), commands)
+			for _, shell := range shells {
+				dir := t.TempDir()
+				require.NoError(t, os.WriteFile(filepath.Join(dir, archive), packed.Bytes(), 0o600))
+				require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(c.sums), 0o600))
+				args := shell
+				if runtime.GOOS == "windows" {
+					args = append(slices.Clone(shell), commands)
+				}
+				cmd := exec.Command(args[0], args[1:]...) // #nosec G204 -- our own page's commands, in an empty folder
+				cmd.Dir, cmd.Stdin = dir, strings.NewReader(commands+"\n")
+				// As in a window the user opens. PowerShell 7 (CI's shell) passes its own module path
+				// on, and 5.1 then does not find its own commands, Get-FileHash among them.
+				cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool {
+					return runtime.GOOS == "windows" && strings.HasPrefix(strings.ToUpper(kv), "PSMODULEPATH=")
+				})
+				out, _ := cmd.CombinedOutput()
+				if runtime.GOOS != "windows" { // there the test's program is not a real .exe
+					assert.Equal(t, c.runs, strings.Contains(string(out), "THE PROGRAM RAN"), "%s", out)
+				}
+				if runtime.GOOS == "windows" && !c.runs {
+					assert.Contains(t, string(out), "does not match checksums.txt", "%s: the reason is shown", shell[0])
+				}
+				_, err := os.Stat(filepath.Join(dir, unpacked))
+				assert.Equal(t, c.runs, err == nil, "%s: unpacked only after a match: %s", shell[0], out)
 			}
-			cmd := exec.Command(args[0], args[1:]...) // #nosec G204 -- our own page's commands, in an empty folder
-			cmd.Dir, cmd.Stdin = dir, strings.NewReader(commands+"\n")
-			out, _ := cmd.CombinedOutput()
-			if runtime.GOOS != "windows" { // there the test's program is not a real .exe
-				assert.Equal(t, c.runs, strings.Contains(string(out), "THE PROGRAM RAN"), "%s", out)
-			}
-			_, err := os.Stat(filepath.Join(dir, unpacked))
-			assert.Equal(t, c.runs, err == nil, "unpacked only after a match: %s", out)
 		})
 	}
 }

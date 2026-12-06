@@ -7,6 +7,7 @@
 #   image              the image for both architectures, pushed by digest only, signed, with
 #                      provenance and SBOM
 #   smoke-*            runs the pushed image on both architectures and verifies every signature
+#   windows-*          runs the released quantumssl.exe on both architectures
 #   before-publishing  summary for approval 2: the same, and the draft's files with their checksums
 #   publish            APPROVAL 2: publishes the draft, checks it, then names the image. A published
 #                      release is immutable: nothing can be added or changed.
@@ -277,9 +278,43 @@ jobs:
     permissions: *smoke-permissions
     steps: *smoke-steps
 
+  # The program out of the released .zip, run on Windows.
+  windows-amd64:
+    name: Test the released quantumssl.exe on amd64
+    needs: draft
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions: &windows-permissions
+      contents: read
+    steps: &windows-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Run it
+        env:
+          RELEASE_FILES: ${{ github.workspace }}/dist
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: go test ./cmd/quantumssl -run TestProgram -count=1 -v
+
+  windows-arm64:
+    name: Test the released quantumssl.exe on arm64
+    needs: draft
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    permissions: *windows-permissions
+    steps: *windows-steps
+
   before-publishing:
     name: Summary for approval 2 (publishing)
-    needs: [draft, image, smoke-amd64, smoke-arm64]
+    needs: [draft, image, smoke-amd64, smoke-arm64, windows-amd64, windows-arm64]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -335,7 +370,7 @@ jobs:
             echo "|---|---|---|---|"
             printf '%s' "$rows"
             echo
-            echo "The image ran on amd64 and arm64, and every signature was verified. **A published release cannot be changed, and its tag cannot be used again.** The draft: https://github.com/$REPO/releases"
+            echo "The image and quantumssl.exe ran on amd64 and arm64, and every signature was verified. **A published release cannot be changed, and its tag cannot be used again.** The draft: https://github.com/$REPO/releases"
           } >>"$GITHUB_STEP_SUMMARY"
           [ "$on_main" = yes ] && [ "$same" = yes ] && [ "$files" = yes ]
 

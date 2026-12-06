@@ -2,7 +2,7 @@ QuantumSSL test: PQC readiness report, profile CNSA 2.0 (rules 1.5.0, rating 1.3
 Assessed as of 2027-03-16T00:00:00Z (--as-of)
 Advisory output only. This is not a compliance certification. Graded against NSA PP-26-4956 using the QuantumSSL rating guide.
 
-== dir\p384.pem
+== dir/p384.pem
 Grade: M   score 72.5 (Table 1: B), if trusted: B   [endpoint grade]
 The certificate does not match the host name (B without this); first, serve a certificate that names this host.
 Baseline (SSL Labs 2009r tables, no Changes rules): M (score 94.5)

@@ -1,4 +1,5 @@
-# Native tests on Windows. By hand, and (from the release workflow) on v* tags, where they are
+# Native tests on Windows, the compiled quantumssl.exe included (cmd/quantumssl/program_test.go: grades,
+# reports, a live scan of a local server, the portal). By hand, and (from the release workflow) on v* tags, where they are
 # required. Never on ordinary pushes.
 #   gh workflow run windows.yml --ref main
 name: Windows
@@ -25,3 +26,19 @@ jobs:
           go-version: "1.27.4"
           cache: false
       - run: go test ./...
+
+  program-arm64:
+    name: quantumssl.exe on Windows on Arm
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - run: go test ./cmd/quantumssl -count=1 -v

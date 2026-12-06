@@ -11,7 +11,7 @@ Assessed as of 16 March 2027, 00:00 UTC (--as-of)
 Generated 4 December 2026, 12:00 UTC
 Advisory output, not a compliance certification.
 mail.example.test:25
-Input dir\p384.pem
+Input dir/p384.pem
 Kind TLS endpoint
 Host mail.example.test
 Port 25

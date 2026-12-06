@@ -25,7 +25,7 @@
 <section class="target">
 <h2><bdi>mail.example.test:25</bdi></h2>
 <dl class="facts">
-<dt>Input</dt><dd><bdi class="mono">dir\p384.pem</bdi></dd>
+<dt>Input</dt><dd><bdi class="mono">dir/p384.pem</bdi></dd>
 <dt>Kind</dt><dd>TLS endpoint</dd>
 <dt>Host</dt><dd><bdi class="mono">mail.example.test</bdi></dd>
 <dt>Port</dt><dd>25</dd>

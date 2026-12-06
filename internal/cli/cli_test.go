@@ -154,6 +154,11 @@ func TestCert_ExitCodes(t *testing.T) {
 	require.NoError(t, os.WriteFile(notCert, []byte("hello"), 0o600))
 	badBundle := filepath.Join(tmp, "bad.pem")
 	require.NoError(t, os.WriteFile(badBundle, []byte("nope"), 0o600))
+	// What this system says about a missing file ("no such file or directory", or on Windows "The
+	// system cannot find the file specified.").
+	_, err := os.Open(fx("nope.pem"))
+	var missing *os.PathError
+	require.ErrorAs(t, err, &missing)
 	cases := []struct {
 		name string
 		args []string
@@ -161,7 +166,7 @@ func TestCert_ExitCodes(t *testing.T) {
 		err  string
 	}{
 		{"exit/0 ok", []string{"cert", "--format", "json", fx("mldsa87.pem")}, cli.ExitOK, ""},
-		{"exit/3 missing file", []string{"cert", fx("nope.pem")}, cli.ExitInvalidInput, "no such file"},
+		{"exit/3 missing file", []string{"cert", fx("nope.pem")}, cli.ExitInvalidInput, "nope.pem: " + missing.Err.Error()},
 		{"exit/3 not a certificate", []string{"cert", "--format", "json", notCert}, cli.ExitInvalidInput, "could not be processed"},
 		{"exit/3 bad profile", []string{"cert", "--profile", "fips", fx("mldsa87.pem")}, cli.ExitInvalidInput, "unknown profile"},
 		{"exit/3 bad format", []string{"cert", "--format", "xml", fx("mldsa87.pem")}, cli.ExitInvalidInput, "unknown format"},

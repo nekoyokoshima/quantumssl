@@ -16,7 +16,7 @@ Assessed as of 2027-03-16T00:00:00Z (--as-of).
 
 | | |
 |---|---|
-| Input | `dir\p384.pem` |
+| Input | `dir/p384.pem` |
 | Kind | TLS endpoint |
 | Host | `mail.example.test` |
 | Port | 25 |
