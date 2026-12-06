@@ -1,0 +1,55 @@
+# The public QuantumSSL portal behind Nginx Proxy Manager (NPM).
+#
+#   docker network create proxy          # once; NPM joins the same network
+#   cp .env.example .env                 # fill it in; never commit it
+#   docker compose up -d
+#
+# - No published port: only NPM reaches the portal, as http://quantumssl:8080 on the network "proxy".
+#   The portal trusts X-Forwarded-For from that network only, so nothing else may reach it.
+# - Everything is read-only except the data volume (SQLite) and a small /tmp in memory.
+# - Values written ${NAME:?...} are required: compose refuses to start without them.
+name: quantumssl
+
+services:
+  quantumssl:
+    # Version and digest, e.g. ghcr.io/nekoyokoshima/quantumssl:1.2.3@sha256:...
+    image: ${QUANTUMSSL_IMAGE:?set the image with its digest}
+    container_name: quantumssl
+    restart: unless-stopped
+    stop_grace_period: 40s # running scans get 30 s to finish
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 256
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    volumes:
+      - data:/var/lib/quantumssl
+    networks: [proxy]
+    # A public-only recursive resolver: one with internal views would reveal internal names.
+    dns:
+      - ${QUANTUMSSL_DNS_1:?set a public-only resolver}
+      - ${QUANTUMSSL_DNS_2:?set a second public-only resolver}
+    environment:
+      QUANTUMSSL_MODE: public
+      QUANTUMSSL_AUTH_MODE: token
+      QUANTUMSSL_ADMIN_TOKEN: ${QUANTUMSSL_ADMIN_TOKEN:?set it from the secret store}
+      QUANTUMSSL_PUBLIC_HOSTNAME: ${QUANTUMSSL_PUBLIC_HOSTNAME:?set the public host name}
+      QUANTUMSSL_ADMIN_CIDRS: ${QUANTUMSSL_ADMIN_CIDRS:?set the range that may open /admin}
+      QUANTUMSSL_TRUSTED_PROXIES: ${QUANTUMSSL_TRUSTED_PROXIES:?set the range of the network proxy}
+      QUANTUMSSL_TRUSTED_EDGE: ${QUANTUMSSL_TRUSTED_EDGE:?set the ranges of the CDN in front of NPM}
+      QUANTUMSSL_DENY_CIDRS: ${QUANTUMSSL_DENY_CIDRS:?set the addresses of this server and its networks}
+      QUANTUMSSL_ALLOWED_TARGETS: ${QUANTUMSSL_ALLOWED_TARGETS:-}
+      QUANTUMSSL_DATA_DIR: /var/lib/quantumssl
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "5"}
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  data:
