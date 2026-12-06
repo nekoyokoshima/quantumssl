@@ -1,0 +1,4 @@
+# Every checkout has exactly the committed bytes, on every system. Git for Windows otherwise turns
+# line endings into CRLF, which changes the files built into the program (pages, rules, scripts with
+# a pinned hash) and the reference files of the tests.
+* -text
