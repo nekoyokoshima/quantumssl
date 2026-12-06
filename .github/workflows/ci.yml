@@ -23,12 +23,14 @@ on:
       - "LICENSE"
       - "NOTICE"
       - "THIRD_PARTY_NOTICES.md"
+  # From release.yml on v* tags: both jobs, without a cache.
+  workflow_call:
 
 permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 env:
   GO_IMAGE: golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
@@ -45,6 +47,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type == 'branch'
         with:
           path: |
             ~/ci/gomod
@@ -66,7 +69,7 @@ jobs:
   build-check:
     name: Cross-compile six targets and vulnerability check
     needs: light
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -76,6 +79,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref_type == 'branch'
         with:
           path: |
             ~/ci/gomod

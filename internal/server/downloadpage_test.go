@@ -37,7 +37,7 @@ func downloadsFixture(t *testing.T) string {
 		sums = append(sums, hex.EncodeToString(h[:])+"  "+name)
 	}
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(strings.Join(sums, "\n")+"\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt.sig"), []byte("sig"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt.sigstore.json"), []byte("{}"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "quantumssl_1.2.3.spdx.json"), []byte(`{}`), 0o600))
 	outside := filepath.Join(t.TempDir(), "secret.txt")
 	require.NoError(t, os.WriteFile(outside, []byte("secret"), 0o600))
@@ -72,7 +72,9 @@ func TestDownloads_Page(t *testing.T) {
 	assert.Contains(t, page, "sha256sum -c --ignore-missing checksums.txt")
 	assert.Contains(t, page, "shasum -a 256 -c --ignore-missing checksums.txt")
 	assert.Contains(t, page, "Get-FileHash .\\quantumssl_1.2.3_windows_amd64.zip")
-	assert.Contains(t, page, "cosign verify-blob", "a signature exists")
+	assert.Contains(t, page, "cosign verify-blob checksums.txt \\\n  --bundle checksums.txt.sigstore.json \\\n  --certificate-identity https://github.com/nekoyokoshima/quantumssl/.github/workflows/release.yml@refs/tags/v1.2.3 \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code>")
+	assert.Contains(t, page, "gh attestation verify quantumssl_1.2.3_linux_amd64.tar.gz --repo nekoyokoshima/quantumssl</code>")
+	assert.NotContains(t, page, "cosign verify registry.example", "another registry's image is not signed by our workflow")
 	assert.Contains(t, page, "docker pull registry.example/quantumssl:1.2.3")
 	assert.Contains(t, page, "quantumssl_1.2.3.spdx.json")
 
@@ -96,6 +98,44 @@ func TestDownloads_Page(t *testing.T) {
 	assert.Contains(t, empty.logs.String(), "QUANTUMSSL_DOWNLOADS_DIR cannot be read", "a startup warning, not a refusal")
 	assert.Equal(t, http.StatusSeeOther, empty.do(req{path: "/downloads"}).StatusCode, "internal mode: read needed")
 	assert.NotContains(t, page, "docker pull")
+}
+
+// The verification commands name exactly our workflow and this version's tag, and show only when
+// there is something to verify.
+func TestDownloads_Signature(t *testing.T) {
+	t.Parallel()
+	const identity = "https://github.com/nekoyokoshima/quantumssl/.github/workflows/release.yml@refs/tags/"
+	for _, c := range []struct {
+		name, archive, signature, image string
+		blob, imageCmd                  string // the expected tag and image; empty: no command
+	}{
+		{"release", "quantumssl_1.2.3_linux_amd64.tar.gz", "checksums.txt.sigstore.json", "ghcr.io/nekoyokoshima/quantumssl:1.2.3", "v1.2.3", "ghcr.io/nekoyokoshima/quantumssl:1.2.3"},
+		{"pre-release", "quantumssl_0.1.0-rc.1_linux_amd64.tar.gz", "checksums.txt.sigstore.json", "ghcr.io/nekoyokoshima/quantumssl:0.1.0-rc.1", "v0.1.0-rc.1", "ghcr.io/nekoyokoshima/quantumssl:0.1.0-rc.1"},
+		{"a look-alike image", "quantumssl_1.2.3_linux_amd64.tar.gz", "checksums.txt.sigstore.json", "ghcr.io/nekoyokoshima/quantumssl-x:1.2.3", "v1.2.3", ""},
+		{"no image", "quantumssl_1.2.3_linux_amd64.tar.gz", "checksums.txt.sigstore.json", "", "v1.2.3", ""},
+		{"no signature", "quantumssl_1.2.3_linux_amd64.tar.gz", "", "ghcr.io/nekoyokoshima/quantumssl:1.2.3", "", ""},
+		{"another signature file", "quantumssl_1.2.3_linux_amd64.tar.gz", "checksums.txt.sig", "ghcr.io/nekoyokoshima/quantumssl:1.2.3", "", ""},
+		{"no archive", "", "checksums.txt.sigstore.json", "ghcr.io/nekoyokoshima/quantumssl:1.2.3", "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			for _, n := range []string{c.archive, c.signature, "checksums.txt"} {
+				if n != "" {
+					require.NoError(t, os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o600))
+				}
+			}
+			page := body(t, newTestServer(t, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_DOWNLOADS_DIR", dir, "QUANTUMSSL_DOCKER_IMAGE", c.image).do(req{path: "/downloads"}))
+			assert.Equal(t, c.blob != "", strings.Contains(page, "cosign verify-blob"))
+			assert.Equal(t, c.imageCmd != "", strings.Contains(page, "cosign verify ghcr.io"))
+			if c.blob != "" {
+				assert.Contains(t, page, "--certificate-identity "+identity+c.blob+" ")
+			}
+			if c.imageCmd != "" {
+				assert.Contains(t, page, "cosign verify "+c.imageCmd+" \\\n  --certificate-identity "+identity+c.blob+" ")
+			}
+		})
+	}
 }
 
 func TestDownloads_Serve(t *testing.T) {

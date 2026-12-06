@@ -11,9 +11,7 @@ mkdir -p "$out/downloads" "$out/licenses" "$out/data"
 
 (cd dist && if command -v sha256sum >/dev/null; then sha256sum -c --quiet --ignore-missing checksums.txt; else shasum -a 256 -c --quiet --ignore-missing checksums.txt; fi)
 while read -r _ name; do
-  src="dist/$name"
-  [ "$name" = CHANGELOG.md ] && src=.release-notes/CHANGELOG.md
-  cp "$src" "$out/downloads/"
+  cp "dist/$name" "$out/downloads/"
 done <dist/checksums.txt
 cp dist/checksums.txt "$out/downloads/"
 # A snapshot has no signature.

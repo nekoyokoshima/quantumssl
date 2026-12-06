@@ -100,6 +100,7 @@ $(RELEASE_TOOLS): tools/release/install.sh
 snapshot: $(RELEASE_TOOLS) ## archives, SBOMs and checksums as in a release
 	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser check
 	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser release --snapshot --clean --skip=sign --release-notes .release-notes/CHANGELOG.md
+	cp .release-notes/CHANGELOG.md dist/
 
 # Both architectures of the image from a snapshot build, then the smoke test of this machine's one.
 image: snapshot ## the container image, local only (needs docker buildx)

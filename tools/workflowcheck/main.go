@@ -42,6 +42,7 @@ type job struct {
 	RunsOn      yaml.Node `yaml:"runs-on"`
 	Uses        string    `yaml:"uses"`
 	Timeout     int       `yaml:"timeout-minutes"`
+	Environment yaml.Node `yaml:"environment"`
 	Permissions yaml.Node `yaml:"permissions"`
 	Steps       []step    `yaml:"steps"`
 }
@@ -119,7 +120,7 @@ func check(name string, b []byte) []string {
 		add("no jobs")
 	}
 	for id, j := range w.Jobs {
-		if j.Permissions.Kind != yaml.MappingNode {
+		if resolve(&j.Permissions).Kind != yaml.MappingNode {
 			add("job %s: list its permissions", id)
 		}
 		if j.Uses != "" {
@@ -137,6 +138,11 @@ func check(name string, b []byte) []string {
 		for i, s := range j.Steps {
 			if strings.Contains(s.Run, "${{") {
 				add("job %s step %d: no ${{ }} inside run; pass the value through env", id, i+1)
+			}
+			if strings.Contains(s.Run, "publish.sh") || strings.Contains(s.Run, "--draft=false") {
+				if env := resolve(&j.Environment); env.Kind != yaml.ScalarNode || env.Value != "release" {
+					add("job %s step %d: publishing needs environment: release (the approval)", id, i+1)
+				}
 			}
 			if s.Uses == "" {
 				continue
@@ -157,6 +163,14 @@ func check(name string, b []byte) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// resolve follows a YAML alias (*name) to its anchor.
+func resolve(n *yaml.Node) *yaml.Node {
+	if n.Kind == yaml.AliasNode {
+		return n.Alias
+	}
+	return n
 }
 
 func fixedRunner(label string) bool {

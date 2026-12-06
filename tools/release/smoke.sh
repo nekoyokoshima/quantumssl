@@ -51,9 +51,7 @@ n=0
 while read -r sum file; do
   grep -q "href=\"/downloads/$file\"" "$page" || fail "$file is not on the Downloads page"
   curl -fsS -o "$tmp/file" "$base/downloads/$file"
-  src="$files/$file"
-  [ -f "$src" ] || src=".release-notes/$file"
-  cmp -s "$tmp/file" "$src" || fail "$file differs from the release file"
+  cmp -s "$tmp/file" "$files/$file" || fail "$file differs from the release file"
   got="$( (sha256sum "$tmp/file" 2>/dev/null || shasum -a 256 "$tmp/file") | cut -d' ' -f1)"
   [ "$got" = "$sum" ] || fail "$file does not have the SHA-256 of checksums.txt"
   n=$((n + 1))

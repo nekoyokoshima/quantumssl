@@ -46,6 +46,11 @@ func TestCheck(t *testing.T) {
 		{"cache", "- run: make check", "- uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0", "no cache"},
 		{"setup-go cache", "- run: make check", "- uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0", "cache: false"},
 		{"foreign reusable workflow", "    runs-on: ubuntu-24.04\n", "    uses: evil/x/.github/workflows/a.yml@main\n", "own workflows"},
+		{"publish without approval", "make check", "tools/release/publish.sh", "needs environment: release"},
+		{"draft published without approval", "make check", "gh release edit v1 --draft=false", "needs environment: release"},
+		{"publish in another environment", "- run: make check", "- run: tools/release/publish.sh\n    environment: staging", "needs environment: release"},
+		{"publish with approval", "- run: make check", "- run: tools/release/publish.sh\n    environment: release", ""},
+		{"permissions through an anchor", "    permissions: {contents: read}\n", "    env: &p {contents: read}\n    permissions: *p\n", ""},
 		{"not yaml", "name: x", "name: [", "not a workflow"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

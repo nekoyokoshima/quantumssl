@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/nekoyokoshima/quantumssl/internal/server/downloads"
 	"github.com/nekoyokoshima/quantumssl/internal/server/ssrf"
@@ -10,6 +11,14 @@ import (
 
 // The Downloads page (docs/plans/phase-3b.md §10): the files of QUANTUMSSL_DOWNLOADS_DIR, grouped,
 // with their SHA-256 and checksum state. Anonymous in public mode, read in internal mode.
+
+// The release workflow and the image it publishes. Releases are signed without a key (cosign with
+// the workflow's GitHub identity), so these names are what a user checks a signature against
+// (docs/plans/phase-4.md §8.3).
+const (
+	releaseWorkflow = "https://github.com/nekoyokoshima/quantumssl/.github/workflows/release.yml"
+	releaseImage    = "ghcr.io/nekoyokoshima/quantumssl"
+)
 
 // downloadTargets are the six release targets in page order.
 var downloadTargets = [][2]string{
@@ -34,7 +43,9 @@ type downloadsData struct {
 	Changelog   []downloads.File
 	Other       []downloads.File
 	Unavailable []string
-	Signed      bool // a signature file exists: show the verification command
+	Signed      bool   // checksums.txt has its signature bundle: show the verification commands
+	Identity    string // the release workflow on this version's tag, as the certificate names it
+	ImageSigned bool   // DockerImage is our own image, so the same identity signed it
 	HasLinux    bool
 	HasMac      bool
 	HasWindows  bool
@@ -72,9 +83,6 @@ func (s *Server) downloadsData() downloadsData {
 		switch f.Kind {
 		case downloads.KindChecksums, downloads.KindSignature:
 			d.Checksums = append(d.Checksums, f)
-			if f.Kind == downloads.KindSignature {
-				d.Signed = true
-			}
 		case downloads.KindSBOM:
 			d.SBOMs = append(d.SBOMs, f)
 		case downloads.KindChangelog:
@@ -86,6 +94,11 @@ func (s *Server) downloadsData() downloadsData {
 		default:
 			d.Other = append(d.Other, f)
 		}
+	}
+	if _, ok := l.Get(downloads.ChecksumsFile + ".sigstore.json"); ok && d.Version != "" {
+		d.Signed = true
+		d.Identity = releaseWorkflow + "@refs/tags/v" + strings.TrimPrefix(d.Version, "v")
+		d.ImageSigned = strings.HasPrefix(d.DockerImage, releaseImage+":") || strings.HasPrefix(d.DockerImage, releaseImage+"@")
 	}
 	return d
 }

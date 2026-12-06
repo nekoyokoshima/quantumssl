@@ -37,12 +37,21 @@ tar -xzf quantumssl_{{.Version}}_darwin_arm64.tar.gz
 Expand-Archive .\quantumssl_{{.Version}}_windows_amd64.zip
 .\quantumssl_{{.Version}}_windows_amd64\quantumssl.exe version</code></pre>{{end}}
 {{if .Signed}}<h3>Check the signature</h3>
-<p>With cosign and the published public key (the exact command is fixed with the first signed release):</p>
-<pre><code>cosign verify-blob --key cosign.pub --signature checksums.txt.sig checksums.txt</code></pre>{{end}}
+<p>checksums.txt is signed by the release workflow on GitHub. There is no key to fetch: cosign checks that exactly this workflow, on exactly this version, signed the file. Download checksums.txt and checksums.txt.sigstore.json, then:</p>
+<pre><code>cosign verify-blob checksums.txt \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity {{.Identity}} \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>
+<p>It prints "Verified OK". Then compare your archive with checksums.txt as above. To check where an archive was built, with the GitHub command-line tool:</p>
+<pre><code>gh attestation verify quantumssl_{{.Version}}_linux_amd64.tar.gz --repo nekoyokoshima/quantumssl</code></pre>{{end}}
 </section>{{end}}
 {{end}}
-{{with .DockerImage}}<section class="card" aria-labelledby="h-docker"><h2 id="h-docker">Container image</h2>
-<pre><code>docker pull {{.}}</code></pre></section>{{end}}
+{{if .DockerImage}}<section class="card" aria-labelledby="h-docker"><h2 id="h-docker">Container image</h2>
+<pre><code>docker pull {{.DockerImage}}</code></pre>
+{{if .ImageSigned}}<p>The image is signed the same way:</p>
+<pre><code>cosign verify {{.DockerImage}} \
+  --certificate-identity {{.Identity}} \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>{{end}}</section>{{end}}
 {{end}}
 {{end}}
 {{define "filegroup"}}{{if .Files}}<section class="card" aria-labelledby="{{.ID}}"><h2 id="{{.ID}}">{{.Title}}</h2>

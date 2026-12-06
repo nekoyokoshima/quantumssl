@@ -1,0 +1,269 @@
+# Release, on a v* tag:
+#   tag, checks, full-suite, macos, windows   everything must pass (Windows only reports for now)
+#   draft      GoReleaser builds, signs checksums.txt and creates the GitHub release as a DRAFT with
+#              every file; build provenance for the files
+#   image      the image for both architectures, pushed by digest only, signed, with provenance and SBOM
+#   smoke-*    runs the pushed image on both architectures and verifies every signature
+#   publish    waits for the maintainer's approval (environment "release"), then names the image and
+#              publishes the draft. A published release is immutable: nothing can be added or changed.
+# No secrets: each job uses its own short-lived token. Signing is keyless: the certificate names this
+# file and the tag. No cache in any job here.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/nekoyokoshima/quantumssl
+  BUILDKIT: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+
+jobs:
+  tag:
+    name: The tag is a version on main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: tools/release/check-tag.sh "$GITHUB_REF_NAME"
+
+  checks:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  full-suite:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/full-suite.yml
+
+  macos:
+    name: Unit tests on macOS
+    needs: tag
+    runs-on: macos-26
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - run: go test -race ./...
+
+  windows:
+    name: Unit tests on Windows (reports only)
+    needs: tag
+    runs-on: windows-2025
+    timeout-minutes: 30
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - run: go test ./...
+
+  draft:
+    name: Build, sign and create the draft release
+    needs: [checks, full-suite, macos, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # the draft release
+      id-token: write # keyless signing
+      attestations: write # build provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: Install the release tools
+        run: |
+          tools/release/install.sh .release-tools
+          echo "$PWD/.release-tools" >>"$GITHUB_PATH"
+      - name: GoReleaser (draft)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          goreleaser release --clean --release-notes .release-notes/CHANGELOG.md
+          cp .release-notes/CHANGELOG.md dist/
+      - name: Build provenance for the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sbom.json
+            dist/checksums.txt
+            dist/checksums.txt.sigstore.json
+            dist/CHANGELOG.md
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    name: Build, push and sign the image
+    needs: draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push the image
+      id-token: write # keyless signing
+      attestations: write # provenance and SBOM
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Install the release tools
+        run: |
+          tools/release/install.sh .release-tools
+          echo "$PWD/.release-tools" >>"$GITHUB_PATH"
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # By digest only: the image gets no name until it is published.
+      - name: Build and push by digest
+        id: push
+        run: |
+          tools/release/image-context.sh
+          docker buildx create --name release --driver docker-container --driver-opt "image=$BUILDKIT" --use
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --sbom=false \
+            --build-arg VERSION="${GITHUB_REF_NAME#v}" --build-arg REVISION="$GITHUB_SHA" \
+            --output "type=image,name=$IMAGE,push=true,push-by-digest=true,name-canonical=true" \
+            --metadata-file meta.json -f Dockerfile dist/image
+          digest="$(jq -r '."containerimage.digest"' meta.json)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
+      - name: Sign the image and write its SBOM
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE@$DIGEST"
+          syft scan "registry:$IMAGE@$DIGEST" --platform linux/amd64 --output spdx-json=image.sbom.json
+      - name: Build provenance for the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+      - name: SBOM for the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: image.sbom.json
+          push-to-registry: true
+          create-storage-record: false
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+
+  smoke-amd64:
+    name: Test the image on amd64
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: &smoke-permissions
+      contents: read
+      packages: read
+      attestations: read
+    steps: &smoke-steps
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Install the release tools
+        run: |
+          tools/release/install.sh .release-tools
+          echo "$PWD/.release-tools" >>"$GITHUB_PATH"
+      - name: Verify every signature and run the image
+        env:
+          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tools/release/verify.sh "$GITHUB_REF_NAME" dist "$IMAGE@$DIGEST"
+          docker pull -q "$IMAGE@$DIGEST"
+          tools/release/smoke.sh "$IMAGE@$DIGEST" dist --signed
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
+
+  smoke-arm64:
+    name: Test the image on arm64
+    needs: image
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions: *smoke-permissions
+    steps: *smoke-steps
+
+  publish:
+    name: Publish (after approval)
+    needs: [image, smoke-amd64, smoke-arm64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write # publish the draft
+      packages: write # name the image
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          tools/release/publish.sh "$GITHUB_REF_NAME" dist "$IMAGE" "$DIGEST"
+      - name: Log out
+        if: always()
+        run: docker logout ghcr.io
