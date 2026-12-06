@@ -141,6 +141,10 @@ func TestReleaseApprovals(t *testing.T) {
 			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
 		}
 	}
+	// Every test job is required before the first approval, Windows included.
+	if !strings.Contains(src, "    needs: [checks, full-suite, macos, windows]\n") || strings.Contains(src, "continue-on-error") {
+		t.Error("a test job is not required before approval 1")
+	}
 	// The summaries run nothing of the tagged commit: no checkout, no script.
 	for _, id := range []string{"before-signing", "before-publishing"} {
 		i := strings.Index(src, "  "+id+":\n")

@@ -1,5 +1,5 @@
 # Release, on a v* tag:
-#   tag, checks, full-suite, macos, windows   everything must pass (Windows only reports for now)
+#   tag, checks, full-suite, macos, windows   everything must pass
 #   before-signing     summary for approval 1: tag, commit, and whether it is on main
 #   draft              APPROVAL 1 (environment "release"), before anything is signed or written.
 #                      GoReleaser builds, signs checksums.txt and creates the GitHub release as a
@@ -75,22 +75,10 @@ jobs:
       - run: go test -race ./...
 
   windows:
-    name: Unit tests on Windows (reports only)
     needs: tag
-    runs-on: windows-2025
-    timeout-minutes: 30
-    continue-on-error: true
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: "1.27.4"
-          cache: false
-      - run: go test ./...
+    uses: ./.github/workflows/windows.yml
 
   before-signing:
     name: Summary for approval 1 (signing)
@@ -126,7 +114,7 @@ jobs:
             echo "| main is now at | \`$main\` |"
             echo "| Does the tag still point to the commit of this run? | $same |"
             echo
-            echo "All tests before this job passed (Windows only reports). Approving the job \"Build, sign and create the draft release\" starts the first steps that sign or write anything. Nothing becomes public before approval 2."
+            echo "All tests before this job passed, on Linux, macOS and Windows. Approving the job \"Build, sign and create the draft release\" starts the first steps that sign or write anything. Nothing becomes public before approval 2."
           } >>"$GITHUB_STEP_SUMMARY"
           [ "$on_main" = yes ] && [ "$same" = yes ]
 

@@ -66,17 +66,16 @@ type workflow struct {
 }
 
 type job struct {
-	Name            string            `yaml:"name"`
-	Needs           yaml.Node         `yaml:"needs"`
-	If              string            `yaml:"if"`
-	RunsOn          yaml.Node         `yaml:"runs-on"`
-	Uses            string            `yaml:"uses"`
-	Timeout         int               `yaml:"timeout-minutes"`
-	ContinueOnError bool              `yaml:"continue-on-error"`
-	Environment     yaml.Node         `yaml:"environment"`
-	Permissions     yaml.Node         `yaml:"permissions"`
-	Outputs         map[string]string `yaml:"outputs"`
-	Steps           []step            `yaml:"steps"`
+	Name        string            `yaml:"name"`
+	Needs       yaml.Node         `yaml:"needs"`
+	If          string            `yaml:"if"`
+	RunsOn      yaml.Node         `yaml:"runs-on"`
+	Uses        string            `yaml:"uses"`
+	Timeout     int               `yaml:"timeout-minutes"`
+	Environment yaml.Node         `yaml:"environment"`
+	Permissions yaml.Node         `yaml:"permissions"`
+	Outputs     map[string]string `yaml:"outputs"`
+	Steps       []step            `yaml:"steps"`
 }
 
 type step struct {
