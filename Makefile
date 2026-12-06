@@ -18,7 +18,7 @@ ifeq ($(shell $(GO) env GOOS),linux)
 RACE_ENV := CGO_ENABLED=1
 endif
 
-.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test-norace test covercheck build-check vuln cross fuzz generate golden screens snapshot clean \
+.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test-norace test covercheck build-check vuln cross fuzz generate golden screens snapshot image clean \
 	testenv-pki testenv-up testenv-legacy testenv-down integration record
 
 check: fmt-check vet staticcheck gosec workflows notices-check tools-test test-norace test covercheck ## same as the CI light job
@@ -100,6 +100,13 @@ $(RELEASE_TOOLS): tools/release/install.sh
 snapshot: $(RELEASE_TOOLS) ## archives, SBOMs and checksums as in a release
 	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser check
 	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser release --snapshot --clean --skip=sign --release-notes .release-notes/CHANGELOG.md
+
+# Both architectures of the image from a snapshot build, then the smoke test of this machine's one.
+image: snapshot ## the container image, local only (needs docker buildx)
+	tools/release/image-context.sh
+	for a in amd64 arm64; do docker buildx build --platform linux/$$a --build-arg VERSION=0.0.0-snapshot \
+		--build-arg REVISION="$$(git rev-parse HEAD)" --provenance=false --load -t quantumssl:snapshot-$$a -f Dockerfile dist/image || exit 1; done
+	tools/release/smoke.sh quantumssl:snapshot-$$($(GO) env GOARCH) dist
 
 # Integration test servers (testenv/README.md; DECISIONS D-073). The PKI is regenerated each
 # time: it holds private keys and is never committed.

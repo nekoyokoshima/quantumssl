@@ -127,7 +127,7 @@ func (a *App) rootCmd() *cobra.Command {
 	pf.StringVar(&g.out, "out", "", "also write report.json, report.md, report.txt, report.html and report.pdf to this directory")
 	pf.StringVar(&g.failOn, "fail-on", "", "exit 1 when triggered: weak, interim, or grade:<letter>")
 	pf.BoolVar(&g.noColor, "no-color", false, "disable colour (NO_COLOR is also honoured)")
-	root.AddCommand(a.certCmd(g), a.tlsCmd(g), a.serveCmd(), a.versionCmd())
+	root.AddCommand(a.certCmd(g), a.tlsCmd(g), a.serveCmd(), a.healthcheckCmd(), a.versionCmd())
 	return root
 }
 
