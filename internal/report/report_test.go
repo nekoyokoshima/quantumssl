@@ -7,8 +7,8 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
-	"strings"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
