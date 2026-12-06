@@ -1,0 +1,62 @@
+# Hand-maintained address tables of the SSRF guard (SPEC §10, docs/plans/phase-3a.md §11, D-093).
+#
+# Every address is classified in this order (ranges.go):
+#   1. IPv4-mapped IPv6 is unmapped (RFC 4291 §2.5.5.2).
+#   2. NAT64 64:ff9b::/96 (RFC 6052 §2.1, IPv4 in the low 32 bits) and 6to4 2002::/16 (RFC 3056
+#      §2, IPv4 in bits 16-47) are classified by their embedded IPv4 address.
+#   3. always_blocked: blocked in both modes, even when the allowlist matches and with
+#      QUANTUMSSL_ALLOW_PRIVATE.
+#   4. private: allowed only in internal mode with QUANTUMSSL_ALLOW_PRIVATE=true.
+#   5. special_purpose.yaml (generated from the IANA registries): every other entry is blocked.
+#   6. Anything else is public if it is IPv4, or IPv6 in 2000::/3 (RFC 4291 §2.4), in both modes
+#      (D-094).
+
+always_blocked:
+  - {prefix: 224.0.0.0/4, name: IPv4 multicast, source: "RFC 5771 §3"}
+  - {prefix: ff00::/8, name: IPv6 multicast, source: "RFC 4291 §2.7"}
+  - {prefix: "::/96", name: "IPv4-compatible IPv6 (deprecated; includes :: and ::1)", source: "RFC 4291 §2.5.5.1"}
+  - {prefix: "::ffff:0:0:0/96", name: IPv4-translated (SIIT), source: "RFC 2765 §2.1"}
+  - {prefix: "64:ff9b:1::/48", name: Local-use IPv4/IPv6 translation (embedding not fixed), source: "RFC 8215 §4"}
+  - {prefix: "2001::/32", name: Teredo, source: "RFC 4380 §2.6"}
+  - {prefix: 168.63.129.16/32, name: Azure WireServer and metadata, source: "learn.microsoft.com/en-us/azure/virtual-network/what-is-ip-address-168-63-129-16"}
+  - {prefix: 100.100.100.200/32, name: Alibaba Cloud metadata, source: "alibabacloud.com/help/en/ecs/user-guide/view-instance-metadata"}
+  # AWS documents IMDS at fd00:ec2::254, the Route 53 Resolver at fd00:ec2::253 and Time Sync at
+  # fd00:ec2::123 (checked 2026-12-05; D-094); the whole /64 is blocked.
+  - {prefix: "fd00:ec2::/64", name: "AWS instance metadata, DNS and time services over IPv6", source: "docs.aws.amazon.com/AWSEC2/latest/UserGuide/instancedata-data-retrieval.html; vpc/latest/userguide/AmazonDNS-concepts.html; AWSEC2/latest/UserGuide/configure-ec2-ntp.html"}
+  - {prefix: "fd00:c1::a9fe:a9fe/128", name: OCI instance metadata on IPv6-only VNICs, source: "docs.oracle.com/en-us/iaas/Content/Compute/Tasks/gettingmetadata.htm"}
+  - {prefix: "fd20:ce::254/128", name: GCP metadata server on IPv6-only instances (HTTP and HTTPS), source: "docs.cloud.google.com/compute/docs/metadata/querying-metadata"}
+
+private:
+  - {prefix: 10.0.0.0/8, name: Private-Use, source: "RFC 1918 §3"}
+  - {prefix: 172.16.0.0/12, name: Private-Use, source: "RFC 1918 §3"}
+  - {prefix: 192.168.0.0/16, name: Private-Use, source: "RFC 1918 §3"}
+  - {prefix: 100.64.0.0/10, name: Shared Address Space (CGNAT), source: "RFC 6598 §7"}
+  - {prefix: 198.18.0.0/15, name: Benchmarking, source: "RFC 2544 Appendix C.2.2"}
+  - {prefix: "fc00::/7", name: Unique-Local, source: "RFC 4193 §3.1"}
+  - {prefix: "fec0::/10", name: Site-local (deprecated), source: "RFC 3879 §4"}
+  - {prefix: "2001:2::/48", name: Benchmarking, source: "RFC 5180 §8"}
+
+# Host names refused before resolution, in both modes (plan §11). A leading "*." matches the
+# name's subdomains only; the bare suffix is listed separately when it is blocked too.
+blocked_names:
+  - localhost
+  - "*.localhost"
+  - metadata
+  - metadata.google.internal
+  - "*.internal"
+
+# Public mode only (G20): names in these special-use domains, and single-label names, are refused.
+# RFC 6761 (localhost, test, example, invalid), RFC 6762 (local), RFC 7686 (onion), RFC 8375
+# (home.arpa), RFC 9476 (alt), ICANN board resolution 2024.07.29.06 (internal); arpa is the
+# infrastructure domain (RFC 3172).
+special_use_domains:
+  - localhost
+  - local
+  - test
+  - example
+  - invalid
+  - internal
+  - onion
+  - alt
+  - home.arpa
+  - arpa

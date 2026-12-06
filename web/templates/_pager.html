@@ -1,0 +1,5 @@
+{{/* Keyset paging (plan 3b §9.1): "First page" and "Next page" links, as buttons (plan 3c §6.2).
+The argument is a pager. */}}{{define "pager"}}{{if or .Next (not .First)}}<nav class="pager row" aria-label="Pages">
+{{if not .First}}<a class="btn" href="{{.FirstURL}}">First page</a>{{end}}
+{{with .Next}}<a class="btn" href="{{$.NextURL}}">Next page</a>{{end}}
+</nav>{{end}}{{end}}

@@ -1,0 +1,181 @@
+QuantumSSL test: PQC readiness report, profile CNSA 2.0 (rules 1.5.0, rating 1.3.0)
+Assessed as of 2027-03-16T00:00:00Z (--as-of)
+Advisory output only. This is not a compliance certification. Graded against NSA PP-26-4956 using the QuantumSSL rating guide.
+
+== dir\p384.pem
+Grade: M   score 72.5 (Table 1: B), if trusted: B   [endpoint grade]
+The certificate does not match the host name (B without this); first, serve a certificate that names this host.
+Baseline (SSL Labs 2009r tables, no Changes rules): M (score 94.5)
+Baseline uses SSL Labs 2009r tables without its Changes caps; the real SSL Labs grade may be lower.
+Trust: Trusted, anchor CN=QuantumSSL test root p384,O=QuantumSSL test fixtures (test roots)
+Hostname: wrong.example does NOT match the certificate
+Revocation: revoked no; OCSP http://ocsp.test good
+Inspection CI-MISMATCH -> M: Certificate does not match the hostname
+  What to do: Serve a certificate that names this host.
+Cap R7 (cap at A-): PQC accepted, but classical-only groups also accepted [classical: x25519] (source: QuantumSSL rating guide §4; NSA PP-26-4956 §5)
+  What to do: Remove the classical-only key exchange groups: the advisory says not to leave non-PQC defaults in place.
+Cap R8 (cap at A-): PQC accepted, but only groups scoring below 90 in this profile [best PQC group(s) below 90: X25519MLKEM768] (source: QuantumSSL rating guide §4; NSA PP-26-4956 §2; NSA PP-26-4956 Appendix Table I)
+  What to do: Offer MLKEM1024: CNSA 2.0 requires ML-KEM-1024, and the advisory also allows SecP384r1MLKEM1024.
+  What to do also draws on: draft-becker-cnsa2-tls-profile-06
+Note: Not assessed: whether the server offers 0-RTT (early data).
+
+Categories
+  Protocol           90  (weight 25%, (best + worst) / 2)
+     80  TLS 1.2
+    100  TLS 1.3
+  Key exchange       60  (weight 30%, (best + worst) / 2)
+     80  X25519MLKEM768
+     40  x25519
+  Authentication     60  (weight 20%, lowest of leaf key and weakest signature)
+     60  leaf key ECDSA P-384
+     60  signature ecdsa-with-SHA384 on CN=p384.quantumssl.test,O=QuantumSSL test fixtures (signed by ECDSA P-384)
+     60  signature ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures (signed by ECDSA P-384)
+  Cipher             80  (weight 25%, (best + worst) / 2)
+    100  AES-256-GCM
+     60  AES-128-GCM
+
+TLS scan
+  Target: mail.example.test:25 (192.0.2.10:25), SNI mail.example.test, STARTTLS smtp, 87 connections
+  Protocols accepted: SSL 2.0, TLS 1.2, TLS 1.3; refused: none
+  TLS 1.3 groups accepted: X25519MLKEM768 (hrr), x25519 (hrr)
+  TLS 1.3 group a client offering all of them gets: X25519MLKEM768 (server preference)
+  Suites TLS 1.3: TLS_AES_256_GCM_SHA384
+  Suites TLS 1.2: TLS_RSA_WITH_AES_256_CBC_SHA
+  SSL 2.0 ciphers: RC4
+  TLS 1.2 ECDHE curves: secp256r1, secp192r1 (other curve)
+  TLS 1.2 DHE group: 2048-bit rfc5114-2048-256 (fixed subgroup, IKE group 24)
+  TLS 1.2 DHE group: 3072-bit ffdhe3072
+  RSA key transport: 2048-bit key
+  Static ECDH: secp384r1
+  0-RTT early data: no. 2 session ticket(s) received, none allowing early data.
+  Secure renegotiation: yes; TLS_FALLBACK_SCSV: no; compression: no
+  Certificate chain from: TLS 1.3 handshake (X25519MLKEM768)
+  Note: a probe note
+
+Certificate chain (graded; what Chrome gets)
+  0 leaf         CN=p384.quantumssl.test,O=QuantumSSL test fixtures
+    key ECDSA P-384, signature ecdsa-with-SHA384, valid 2026-01-01 to 2036-01-01, sha256 59e5fea73652dc183976b1edce496cd391f5e29092c278e5b8f1f256ac8a5759
+  1 intermediate CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures
+    key ECDSA P-384, signature ecdsa-with-SHA384, valid 2026-01-01 to 2036-01-01, sha256 23378762ee14ed6206147cec4c932890d464dc68c440598fedd117ade58f4edc
+  2 root         CN=QuantumSSL test root p384,O=QuantumSSL test fixtures
+    key ECDSA P-384, signature ecdsa-with-SHA384, valid 2026-01-01 to 2036-01-01, sha256 eb4fdd749aec7c12a207ce6d23271d50a078ed8de14f8320486a3f0c34971cd4
+  - unused       CN=ed25519.quantumssl.test,O=QuantumSSL test fixtures (Ed25519)
+  - unused       CN=QuantumSSL test intermediate ed25519,O=QuantumSSL test fixtures (Ed25519)
+
+Also served (what an ML-DSA-only client gets): same chain as browser [TLS 1.3 handshake (X25519MLKEM768, ML-DSA signature_algorithms)]
+
+Also served (what a client without ML-DSA gets), not graded [TLS 1.3 handshake (X25519MLKEM768, Chrome classical signature_algorithms)]
+  Trust: Trusted, anchor CN=QuantumSSL test root p256-intermediate,O=QuantumSSL test fixtures (test roots)
+  0 leaf         CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures (key RSA 3072, signature ecdsa-with-SHA384)
+  1 intermediate CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures (key ECDSA P-256, signature sha384WithRSAEncryption)
+  2 root         CN=QuantumSSL test root p256-intermediate,O=QuantumSSL test fixtures (key RSA 3072, signature sha384WithRSAEncryption)
+  [4] Leaf key               Interim                      RSA 3072 (CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures)
+        What to do: Plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+        What to do also draws on: NSA PP-26-4956 §3 and footnote 3; NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I
+  [4] Intermediate key       Weak                         ECDSA P-256
+        What to do: Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87: the advisory does not approve curves other than P-384 and P-521.
+        What to do also draws on: NSA PP-26-4956 Appendix Table II (CNSA 1.0); NSA PP-26-4956 §4
+  [4] Browser trust          Weak                         ECDSA P-256 CA key: CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures
+        What to do: Move this private CA to P-384 or RSA 3072 or larger: the advisory does not approve P-256.
+        What to do also draws on: NSA PP-26-4956 §1; NSA PP-26-4956 Appendix Table II (CNSA 1.0)
+  [3] Root key               Interim                      RSA 3072 (CN=QuantumSSL test root p256-intermediate,O=QuantumSSL test fixtures)
+        What to do: Plan an ML-DSA-87 root of trust.
+        What to do also draws on: NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I
+
+Advisory checklist (PP-26-4956)
+  1 Unknown                      Inventory cryptography use
+  2 Weak                         TLS 1.3 with an approved profile
+  3 Interim                      PQC CAs and roots of trust
+  4 Interim                      Certificates and signatures on approved algorithms
+  5 Weak                         PQC enabled, no non-PQC defaults left on
+  6 Weak                         Mitigation needed
+      Mitigation plan
+        Affected algorithms:
+          - TLS 1.2 (Interim)
+          - X25519MLKEM768 (Post-quantum, not in profile)
+          - x25519 (Weak)
+          - AES-128-GCM (Weak)
+          - ECDSA P-384 (CN=p384.quantumssl.test,O=QuantumSSL test fixtures) (Interim)
+          - ECDSA P-384 (Interim)
+          - ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures) (Interim)
+        Proposed path:
+          - Reconfigure TLS: TLS 1.3, ML-KEM-1024, AES-256-GCM, remove classical-only groups
+          - Reissue certificates from a post-quantum CA (ML-DSA-87)
+          - Complete the assessment (some items are Unknown)
+        Interim option: CNSA 1.0 (P-384, RSA >= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+
+Findings
+  [2] Protocol               Interim                      TLS 1.2
+        Only where TLS 1.3 is impossible, following CNSA 1.0 (RFC 9151). CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6).
+        What to do: Enable TLS 1.3 and keep TLS 1.2 only where TLS 1.3 is not possible: TLS 1.2 must then follow CNSA 1.0.
+        What to do also draws on: draft-becker-cnsa2-tls-profile-06
+        Source: NSA PP-26-4956 §2; RFC 9151 (CNSA 1.0 TLS profile; still governs TLS 1.2 per draft-becker-cnsa2-tls-profile-06 §1)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [2] Protocol               Pass                         TLS 1.3
+        Source: NSA PP-26-4956 §2; draft-becker-cnsa2-tls-profile-06
+  [5] Key exchange           Post-quantum, not in profile X25519MLKEM768
+        What to do: Offer MLKEM1024: the CNSA 2.0 TLS profile accepts only pure ML-KEM-1024.
+        What to do also draws on: draft-becker-cnsa2-tls-profile-06
+        Source: NSA PP-26-4956 Appendix Table I; RFC 10024 (PQ/T hybrid key agreement for TLS 1.3); NIST IR 8547 final (October 2026)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [5] Key exchange           Weak                         x25519
+        What to do: Remove x25519 from the key exchange list: the advisory does not approve curves other than P-384 and P-521.
+        What to do also draws on: NSA PP-26-4956 §2
+        Source: NSA PP-26-4956 §1; NIST IR 8547 final (October 2026)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [2] Cipher                 Pass                         AES-256-GCM
+        Source: NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06; NIST IR 8547 final (October 2026)
+  [2] Cipher                 Weak                         AES-128-GCM
+        What to do: Remove the AES-128-GCM suites: CNSA requires AES with 256-bit keys.
+        Source: NSA PP-26-4956 Appendix Table I; NIST IR 8547 final (October 2026)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [2] Early data (0-RTT)     Unknown                      0-RTT
+        Could not determine whether the server offers 0-RTT (early_data)
+        What to do: Check that 0-RTT (early data) is turned off: QuantumSSL could not tell.
+        Source: draft-becker-cnsa2-tls-profile-06
+  [4] Leaf key               Interim                      ECDSA P-384 (CN=p384.quantumssl.test,O=QuantumSSL test fixtures)
+        CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6).
+        What to do: Plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+        What to do also draws on: NSA PP-26-4956 §3 and footnote 3; NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I
+        Source: NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [4] Intermediate key       Interim                      ECDSA P-384
+        CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6).
+        What to do: Plan to move to a CA that signs with ML-DSA-87.
+        What to do also draws on: NSA PP-26-4956 §3 and footnote 3; NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I
+        Source: NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026)
+        Deadline: 1 January 2027 (CNSSP 15, in 28 days)
+  [4] Signature              Pass                         ecdsa-with-SHA384 on CN=p384.quantumssl.test,O=QuantumSSL test fixtures
+        Source: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0)
+  [4] Signature              Pass                         ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures
+        Source: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0)
+  [3] Root key               Interim                      ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)
+        From 2027 no new NSS product should have a burned-in root of trust that relies on a non-quantum-resistant primitive (CNSA 2.0 FAQ p.24). CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6).
+        What to do: Plan an ML-DSA-87 root of trust.
+        What to do also draws on: NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I
+        Source: NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026); NSA PP-26-4956 §3 and footnote 3
+        Deadline: 2027 (CNSSP 15, in 28 days)
+  [4] Trust                  Pass                         certificate chain
+        Chain validates to CN=QuantumSSL test root p384,O=QuantumSSL test fixtures (test roots)
+        Source: QuantumSSL rating guide §2.1
+  [4] Revocation information Pass                         revocation information
+        Leaf certificate carries a CRL distribution point or OCSP URL
+        Source: draft-becker-cnsa2-tls-profile-06
+
+Deadlines that apply
+  1 January 2027    CNSSP 15: CNSA 2.0 required in all new NSS acquisitions; new deployments expected to comply (in 28 days)
+  2027              CNSSP 15: No new NSS product should have a burned-in root of trust relying on a non-quantum-resistant primitive (in 28 days)
+  31 December 2030  CNSSP 15: NSS equipment and services that cannot support CNSA 2.0 must be phased out (unless granted an exception) (in 4 years)
+  31 December 2031  CNSSP 15: CNSA 2.0 algorithms mandated for full quantum resistance in NSS (in 5 years)
+
+== bad.pem
+Error: no certificate found
+
+== x.test:443
+Error: certificate chain not collected: no letter grade (the protocol, group and cipher inventory is below)
+
+TLS scan
+  Target: x.test:443 (192.0.2.11:443)
+  Protocols accepted: TLS 1.3; refused: none
+  0-RTT early data: unknown
+  Secure renegotiation: n/a; TLS_FALLBACK_SCSV: n/a; compression: n/a

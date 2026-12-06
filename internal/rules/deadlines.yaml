@@ -1,0 +1,124 @@
+# Policy deadlines shown next to the findings they apply to (SPEC §9.1 Deadlines panel, §9.6 item 6;
+# Phase 2.5). Reports and, later, the portal read this file; nothing is hardcoded in templates.
+#
+# - date: the first moment (UTC) the deadline applies. A date without a time means 00:00:00 UTC.
+#   For "after 2030" style deadlines it is the first day after the period (2031-01-01).
+# - display: how the date is written in reports (the authority's own wording where it has one).
+# - applies_to: a finding matches when every field that is set matches (any listed value):
+#     profile, category (rating finding category), status (finding status), item_contains
+#     (case-insensitive substring of the finding item), when_cap (a cap that fired in the same result).
+# - Every entry cites rules.yaml source keys. The loader rejects unknown fields and source keys.
+# - Changing a date changes grades (R15 reads chrome-p256-ca-distrust), so bump rules_version.
+
+deadlines:
+  - id: cnssp15-new-acquisitions
+    date: "2027-01-01"
+    display: "1 January 2027"
+    authority: "CNSSP 15"
+    title: "CNSA 2.0 required in all new NSS acquisitions; new deployments expected to comply"
+    source: [FAQ-17]
+    applies_to:
+      - {profile: [cnsa2], status: [INTERIM, PQC_NON_PROFILE, WEAK], category: [protocol, key_exchange, cipher, early_data, leaf_key, intermediate_key, signature]}
+
+  - id: cnssp15-burned-in-roots
+    date: "2027-01-01"
+    display: "2027"
+    authority: "CNSSP 15"
+    title: "No new NSS product should have a burned-in root of trust relying on a non-quantum-resistant primitive"
+    source: [FAQ-24-ROOTS]
+    applies_to:
+      - {profile: [cnsa2], status: [INTERIM, PQC_NON_PROFILE, WEAK], category: [root_key]}
+
+  - id: cnssp15-phase-out
+    date: "2030-12-31"
+    display: "31 December 2030"
+    authority: "CNSSP 15"
+    title: "NSS equipment and services that cannot support CNSA 2.0 must be phased out (unless granted an exception)"
+    source: [FAQ-17]
+    applies_to:
+      - {profile: [cnsa2], status: [INTERIM, PQC_NON_PROFILE, WEAK], category: [protocol, key_exchange, cipher, early_data, leaf_key, intermediate_key, signature, root_key]}
+
+  - id: cnssp15-full-qr
+    date: "2031-12-31"
+    display: "31 December 2031"
+    authority: "CNSSP 15"
+    title: "CNSA 2.0 algorithms mandated for full quantum resistance in NSS"
+    source: [FAQ-17]
+    applies_to:
+      - {profile: [cnsa2], status: [INTERIM, PQC_NON_PROFILE, WEAK], category: [protocol, key_exchange, cipher, early_data, leaf_key, intermediate_key, signature, root_key]}
+
+  - id: eo14306-tls13
+    date: "2030-01-02"
+    display: "2 January 2030"
+    authority: "EO 14306 / OMB M-26-15"
+    title: "Federal agencies must support TLS 1.3"
+    source: [IR8547-4]
+    applies_to:
+      - {category: [protocol], when_cap: [R12]}
+
+  - id: eo14412-pqc-key-establishment
+    date: "2030-12-31"
+    display: "31 December 2030"
+    authority: "EO 14412 / OMB M-26-15"
+    title: "Federal high value assets and high impact systems must use PQC for key establishment"
+    source: [IR8547-4]
+    applies_to:
+      - {profile: [nist], status: [INTERIM, WEAK], category: [key_exchange]}
+
+  - id: eo14412-pqc-signatures
+    date: "2031-12-31"
+    display: "31 December 2031"
+    authority: "EO 14412 / OMB M-26-15"
+    title: "Federal high value assets and high impact systems must use PQC for digital signatures"
+    source: [IR8547-4]
+    applies_to:
+      - {profile: [nist], status: [INTERIM, WEAK], category: [leaf_key, intermediate_key, signature, root_key]}
+
+  # IR 8547 §4.1.3: 112-bit symmetric standards "will be disallowed in 2030"; Table 8 note 4: SHA-1
+  # "will be disallowed for use in FIPS-validated cryptographic modules after 2030". Two dates (D-124).
+  - id: ir8547-112bit
+    date: "2030-01-01"
+    display: "2030"
+    authority: "NIST IR 8547"
+    title: "112-bit symmetric algorithms (3DES, SHA-224) disallowed"
+    source: [IR8547]
+    applies_to:
+      - {profile: [nist], category: [cipher], item_contains: [3DES]}
+      - {profile: [nist], category: [signature], item_contains: [sha224, sha-224]}
+
+  - id: ir8547-sha1
+    date: "2031-01-01"
+    display: "after 2030"
+    authority: "NIST IR 8547"
+    title: "SHA-1 disallowed in FIPS-validated modules"
+    source: [IR8547]
+    applies_to:
+      - {profile: [nist], category: [signature], item_contains: [sha1, sha-1]}
+
+  - id: ir8547-deprecated
+    date: "2031-01-01"
+    display: "after 2030"
+    authority: "NIST IR 8547"
+    title: "Quantum-vulnerable public-key algorithms deprecated"
+    source: [IR8547-4]
+    applies_to:
+      - {profile: [nist], status: [INTERIM], category: [key_exchange, leaf_key, intermediate_key, signature, root_key]}
+
+  - id: ir8547-disallowed
+    date: "2036-01-01"
+    display: "after 2035"
+    authority: "NIST IR 8547"
+    title: "Quantum-vulnerable public-key algorithms disallowed under NIST standards"
+    source: [IR8547-4]
+    applies_to:
+      - {profile: [nist], status: [INTERIM], category: [key_exchange, leaf_key, intermediate_key, signature, root_key]}
+
+  - id: chrome-p256-ca-distrust
+    date: "2027-03-15T00:00:00Z"
+    display: "15 March 2027"
+    authority: "Chrome Root Program"
+    title: "Chrome blocks certificates whose chain to a Chrome Root Store root relies on an ECDSA P-256 CA key (QuantumSSL rating guide R15)"
+    note: "Chrome says this date may move earlier, with less notice than usual."
+    source: [CHROME-P256]
+    applies_to:
+      - {category: [browser_trust]}

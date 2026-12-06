@@ -1,0 +1,506 @@
+cnsa2 dsa.pem
+  grade E, if trusted E, score 20 (E), A+ false, caps [R9], inspection []
+  leaf_key         WEAK             "DSA 2048 (CN=dsa.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=dsa.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 ed25519.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [R9 R10], inspection []
+  leaf_key         WEAK             "Ed25519 (CN=ed25519.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "Ed25519"
+  signature        WEAK             "Ed25519 on CN=ed25519.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "Ed25519 on CN=QuantumSSL test intermediate ed25519,O=QuantumSSL test fixtures"
+  root_key         WEAK             "Ed25519 (CN=QuantumSSL test root ed25519,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 expired.pem
+  grade F, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-EXPIRED]
+  leaf_key         INTERIM          "RSA 3072 (CN=expired.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=expired.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 hostile.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=\\<script\\>alert(1)\\</script\\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \\<!--,O=\\\"\\>\\<img src=x onerror=alert(1)\\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long value Long value Long value Long valu…)"
+  signature        PASS             "ecdsa-with-SHA384 on CN=\\<script\\>alert(1)\\</script\\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \\<!--,O=\\\"\\>\\<img src=x onerror=alert(1)\\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long value Long value Long value Long valu…"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL hostile CA \\<b\\>bold\\</b\\> | pipe,O=QuantumSSL test fixtures)"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 md5.pem
+  grade F, if trusted F, score 0 (F), A+ false, caps [], inspection [CI-MD]
+  leaf_key         WEAK             "RSA 2048 (CN=md5.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "RSA 2048"
+  signature        WEAK             "md5WithRSAEncryption on CN=md5.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa44.pem
+  grade A, if trusted A, score 80 (A), A+ false, caps [], inspection []
+  leaf_key         PQC_NON_PROFILE  "ML-DSA-44 (CN=mldsa44.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PQC_NON_PROFILE  "ML-DSA-44"
+  signature        PQC_NON_PROFILE  "ML-DSA-44 on CN=mldsa44.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PQC_NON_PROFILE  "ML-DSA-44 on CN=QuantumSSL test intermediate mldsa44,O=QuantumSSL test fixtures"
+  root_key         PQC_NON_PROFILE  "ML-DSA-44 (CN=QuantumSSL test root mldsa44,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa65.pem
+  grade A, if trusted A, score 80 (A), A+ false, caps [], inspection []
+  leaf_key         PQC_NON_PROFILE  "ML-DSA-65 (CN=mldsa65.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PQC_NON_PROFILE  "ML-DSA-65"
+  signature        PQC_NON_PROFILE  "ML-DSA-65 on CN=mldsa65.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PQC_NON_PROFILE  "ML-DSA-65 on CN=QuantumSSL test intermediate mldsa65,O=QuantumSSL test fixtures"
+  root_key         PQC_NON_PROFILE  "ML-DSA-65 (CN=QuantumSSL test root mldsa65,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa87-chain.p7b
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-87"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa87-leaf-only.pem
+  grade A, if trusted A, score 100 (A), A+ false, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa87-leaf.der
+  grade A, if trusted A, score 100 (A), A+ false, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 mldsa87.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-87"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 norevocation.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-384 (CN=norevocation.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=norevocation.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+cnsa2 notyetvalid.pem
+  grade F, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-NOTYET]
+  leaf_key         INTERIM          "RSA 3072 (CN=notyetvalid.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=notyetvalid.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p256-intermediate.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [R9], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "ECDSA P-256"
+  browser_trust    WEAK             "ECDSA P-256 CA key: CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root p256-intermediate,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p256-leaf-rsa-ca.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [R9], inspection []
+  leaf_key         WEAK             "ECDSA P-256 (CN=p256-leaf-rsa-ca.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=p256-leaf-rsa-ca.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p256-root.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [R10], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=p256-root.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  browser_trust    WEAK             "ECDSA P-256 CA key: CN=QuantumSSL test root P-256,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=p256-root.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p256-root,O=QuantumSSL test fixtures"
+  root_key         WEAK             "ECDSA P-256 (CN=QuantumSSL test root P-256,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p256.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [R9], inspection []
+  leaf_key         WEAK             "ECDSA P-256 (CN=p256.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p256.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p384.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-384 (CN=p384.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p384.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 p521.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-521 (CN=p521.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-521"
+  signature        PASS             "ecdsa-with-SHA512 on CN=p521.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA512 on CN=QuantumSSL test intermediate p521,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-521 (CN=QuantumSSL test root p521,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 root-mldsa87-ca.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+cnsa2 rsa1024.pem
+  grade F, if trusted F, score 0 (F), A+ false, caps [], inspection [CI-WEAKKEY]
+  leaf_key         WEAK             "RSA 1024 (CN=rsa1024.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "RSA 2048"
+  signature        WEAK             "sha256WithRSAEncryption on CN=rsa1024.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 rsa2048.pem
+  grade D, if trusted D, score 40 (D), A+ false, caps [], inspection []
+  leaf_key         WEAK             "RSA 2048 (CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "RSA 2048"
+  signature        WEAK             "sha256WithRSAEncryption on CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 rsa3072.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=rsa3072.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=rsa3072.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 rsa4096.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 4096 (CN=rsa4096.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 4096"
+  signature        PASS             "sha384WithRSAEncryption on CN=rsa4096.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa4096,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa4096,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 selfsigned.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ecdsa-with-SHA384 on CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures)"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 sha1.pem
+  grade T, if trusted E, score 20 (E), A+ false, caps [], inspection [CI-SHA1]
+  leaf_key         WEAK             "RSA 2048 (CN=sha1.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key WEAK             "RSA 2048"
+  signature        WEAK             "sha1WithRSAEncryption on CN=sha1.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "sha1WithRSAEncryption on CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 slhdsa.pem
+  grade A, if trusted A, score 80 (A), A+ false, caps [], inspection []
+  leaf_key         PQC_NON_PROFILE  "SLH-DSA-SHA2-128f (CN=slhdsa.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PQC_NON_PROFILE  "SLH-DSA-SHA2-128f"
+  signature        PQC_NON_PROFILE  "SLH-DSA-SHA2-128f on CN=slhdsa.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PQC_NON_PROFILE  "SLH-DSA-SHA2-128f on CN=QuantumSSL test intermediate slhdsa,O=QuantumSSL test fixtures"
+  root_key         PQC_NON_PROFILE  "SLH-DSA-SHA2-128f (CN=QuantumSSL test root slhdsa,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+cnsa2 unicode.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag"
+  signature        PASS             "ecdsa-with-SHA384 on CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …"
+  root_key         INTERIM          "ECDSA P-384 (CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL)"
+  trust            WEAK             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+cnsa2 unknownca.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=unknownca.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=unknownca.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate unknownca,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist dsa.pem
+  grade E, if trusted E, score 20 (E), A+ false, caps [R9], inspection []
+  leaf_key         WEAK             "DSA 2048 (CN=dsa.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=dsa.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist ed25519.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "Ed25519 (CN=ed25519.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "Ed25519"
+  signature        INTERIM          "Ed25519 on CN=ed25519.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        INTERIM          "Ed25519 on CN=QuantumSSL test intermediate ed25519,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "Ed25519 (CN=QuantumSSL test root ed25519,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist expired.pem
+  grade F, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-EXPIRED]
+  leaf_key         INTERIM          "RSA 3072 (CN=expired.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=expired.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist hostile.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=\\<script\\>alert(1)\\</script\\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \\<!--,O=\\\"\\>\\<img src=x onerror=alert(1)\\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long value Long value Long value Long valu…)"
+  signature        PASS             "ecdsa-with-SHA384 on CN=\\<script\\>alert(1)\\</script\\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \\<!--,O=\\\"\\>\\<img src=x onerror=alert(1)\\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long value Long value Long value Long valu…"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL hostile CA \\<b\\>bold\\</b\\> | pipe,O=QuantumSSL test fixtures)"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist md5.pem
+  grade F, if trusted F, score 0 (F), A+ false, caps [], inspection [CI-MD]
+  leaf_key         INTERIM          "RSA 2048 (CN=md5.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 2048"
+  signature        WEAK             "md5WithRSAEncryption on CN=md5.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa44.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-44 (CN=mldsa44.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-44"
+  signature        PASS             "ML-DSA-44 on CN=mldsa44.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-44 on CN=QuantumSSL test intermediate mldsa44,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-44 (CN=QuantumSSL test root mldsa44,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa65.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-65 (CN=mldsa65.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-65"
+  signature        PASS             "ML-DSA-65 on CN=mldsa65.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-65 on CN=QuantumSSL test intermediate mldsa65,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-65 (CN=QuantumSSL test root mldsa65,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa87-chain.p7b
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-87"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa87-leaf-only.pem
+  grade A, if trusted A, score 100 (A), A+ false, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa87-leaf.der
+  grade A, if trusted A, score 100 (A), A+ false, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist mldsa87.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "ML-DSA-87"
+  signature        PASS             "ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist norevocation.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-384 (CN=norevocation.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=norevocation.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+nist notyetvalid.pem
+  grade F, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-NOTYET]
+  leaf_key         INTERIM          "RSA 3072 (CN=notyetvalid.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=notyetvalid.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p256-intermediate.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-256"
+  browser_trust    WEAK             "ECDSA P-256 CA key: CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p256-intermediate.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate P-256,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root p256-intermediate,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p256-leaf-rsa-ca.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-256 (CN=p256-leaf-rsa-ca.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=p256-leaf-rsa-ca.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p256-root.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=p256-root.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  browser_trust    WEAK             "ECDSA P-256 CA key: CN=QuantumSSL test root P-256,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=p256-root.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p256-root,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-256 (CN=QuantumSSL test root P-256,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p256.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-256 (CN=p256.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p256.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p384.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-384 (CN=p384.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=p384.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate p384,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=QuantumSSL test root p384,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist p521.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "ECDSA P-521 (CN=p521.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-521"
+  signature        PASS             "ecdsa-with-SHA512 on CN=p521.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA512 on CN=QuantumSSL test intermediate p521,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-521 (CN=QuantumSSL test root p521,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist root-mldsa87-ca.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  signature        PASS             "ML-DSA-87 on CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures"
+  root_key         PASS             "ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+nist rsa1024.pem
+  grade F, if trusted F, score 0 (F), A+ false, caps [], inspection [CI-WEAKKEY]
+  leaf_key         WEAK             "RSA 1024 (CN=rsa1024.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 2048"
+  signature        PASS             "sha256WithRSAEncryption on CN=rsa1024.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist rsa2048.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 2048 (CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 2048"
+  signature        PASS             "sha256WithRSAEncryption on CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha256WithRSAEncryption on CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist rsa3072.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 3072 (CN=rsa3072.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 3072"
+  signature        PASS             "sha384WithRSAEncryption on CN=rsa3072.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa3072,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 3072 (CN=QuantumSSL test root rsa3072,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist rsa4096.pem
+  grade C, if trusted C, score 60 (C), A+ false, caps [], inspection []
+  leaf_key         INTERIM          "RSA 4096 (CN=rsa4096.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 4096"
+  signature        PASS             "sha384WithRSAEncryption on CN=rsa4096.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "sha384WithRSAEncryption on CN=QuantumSSL test intermediate rsa4096,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "RSA 4096 (CN=QuantumSSL test root rsa4096,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist selfsigned.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures)"
+  signature        PASS             "ecdsa-with-SHA384 on CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures"
+  root_key         INTERIM          "ECDSA P-384 (CN=selfsigned.quantumssl.test,O=QuantumSSL test fixtures)"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist sha1.pem
+  grade T, if trusted E, score 20 (E), A+ false, caps [], inspection [CI-SHA1]
+  leaf_key         INTERIM          "RSA 2048 (CN=sha1.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "RSA 2048"
+  signature        WEAK             "sha1WithRSAEncryption on CN=sha1.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        WEAK             "sha1WithRSAEncryption on CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            UNKNOWN          "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist slhdsa.pem
+  grade A+, if trusted A+, score 100 (A), A+ true, caps [], inspection []
+  leaf_key         PASS             "SLH-DSA-SHA2-128f (CN=slhdsa.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key PASS             "SLH-DSA-SHA2-128f"
+  signature        PASS             "SLH-DSA-SHA2-128f on CN=slhdsa.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "SLH-DSA-SHA2-128f on CN=QuantumSSL test intermediate slhdsa,O=QuantumSSL test fixtures"
+  root_key         PASS             "SLH-DSA-SHA2-128f (CN=QuantumSSL test root slhdsa,O=QuantumSSL test fixtures)"
+  trust            PASS             "certificate chain"
+  revocation_info  PASS             "revocation information"
+nist unicode.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag"
+  signature        PASS             "ecdsa-with-SHA384 on CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …"
+  root_key         INTERIM          "ECDSA P-384 (CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL)"
+  trust            WEAK             "certificate chain"
+  revocation_info  WEAK             "revocation information"
+nist unknownca.pem
+  grade T, if trusted C, score 60 (C), A+ false, caps [], inspection [CI-UNTRUSTED]
+  leaf_key         INTERIM          "ECDSA P-384 (CN=unknownca.quantumssl.test,O=QuantumSSL test fixtures)"
+  intermediate_key INTERIM          "ECDSA P-384"
+  signature        PASS             "ecdsa-with-SHA384 on CN=unknownca.quantumssl.test,O=QuantumSSL test fixtures"
+  signature        PASS             "ecdsa-with-SHA384 on CN=QuantumSSL test intermediate unknownca,O=QuantumSSL test fixtures"
+  root_key         UNKNOWN          "root of trust"
+  trust            WEAK             "certificate chain"
+  revocation_info  PASS             "revocation information"

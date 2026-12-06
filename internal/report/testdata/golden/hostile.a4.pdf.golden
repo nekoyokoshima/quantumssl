@@ -1,0 +1,201 @@
+pages: 4
+--- page 1
+QuantumSSL
+QuantumSSL report
+Profile NIST
+Tool QuantumSSL test
+Rules version 1.5.0
+Rating version 1.3.0
+Source CLI
+Assessed as of 4 December 2026, 12:00 UTC
+Generated 4 December 2026, 12:00 UTC
+Advisory output, not a compliance certification.
+CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b | `code`
+**b** # h \<!--,O=\"\>\<img src=x onerror=alert(1)\>,L=evil iso zerowidth
+tag nul bell [31mred[0m,ST=Long value Long value Long value Long value
+Long value Long value Long valu…
+Input hostile.pem
+Kind Certificates
+Certificate subject CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \<!--,O=\"\>\<img src=x
+onerror=alert(1)\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long
+value Long value Long value Long valu…
+Grade
+Grade
+T
+Score 60 (Table 1 grade C)
+Kind certificate-only grade
+If trusted C
+Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+Category scores
+Category Score Weight Method
+Authentication 60 100% lowest of leaf key and weakest signature
+Caps and the A+ rule
+Rule Effect Reason and what to do Evidence Source
+CI-UNTRUSTED Inspection: T Self-signed leaf, unknown CA, or unknown CA: root QuantumSSL rating guide §2.1; SSL
+other chain validation error CN=QuantumSSL hostile CA Labs rating guide, Certificate
+What to do: Serve a chain that ends \<b\>bold\</b\> | Inspection
+at a trusted root: for a private CA, pipe,O=QuantumSSL test
+add its root as a trust anchor. fixtures is not a trust anchor
+Advisory checklist
+Action Title Status Evidence
+Advisory output, not a compliance certification. Page 1 of 4. Generated 4 December 2026, 12:00 UTC.
+--- page 2
+Action Title Status Evidence
+1 Inventory cryptography use Pass Leaf key: 1 item
+Signature: 1 item
+Root key: 1 item
+Trust: 1 item
+Revocation information: 1 item
+2 TLS 1.3 with an approved profile Not applicable Not applicable to a certificate upload
+3 PQC CAs and roots of trust Interim ECDSA P-384 (CN=QuantumSSL hostile CA \<b\>bold\</b\> |
+pipe,O=QuantumSSL test fixtures): Interim
+4 Certificates and signatures on Weak ECDSA P-384
+approved algorithms (CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b |
+`code` **b** # h \<!--,O=\"\>\<img src=x onerror=alert(1)\>,L=evil iso
+zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long
+value Long value Long value Long value Long valu…): Interim
+ecdsa-with-SHA384 on
+CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b |
+`code` **b** # h \<!--,O=\"\>\<img src=x onerror=alert(1)\>,L=evil iso
+zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long
+value Long value Long value Long value Long valu…: Pass
+certificate chain: Weak
+revocation information: Pass
+5 PQC enabled, no non-PQC defaults Not applicable Not applicable to a certificate upload
+left on
+6 Mitigation needed Weak Mitigation needed: yes
+Mitigation plan
+Affected algorithms
+• ECDSA P-384 (CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \<!--,O=\"\>\<img
+src=x onerror=alert(1)\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long value
+Long value Long value Long valu…) (Interim)
+• ECDSA P-384 (CN=QuantumSSL hostile CA \<b\>bold\</b\> | pipe,O=QuantumSSL test fixtures) (Interim)
+• certificate chain (Weak)
+Proposed path
+• Reissue certificates from a post-quantum CA (ML-DSA or SLH-DSA)
+Interim option: CNSA 1.0 (P-384, RSA >= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+Findings
+Action Category Item Status Detail and what to do Source Deadline
+4 Leaf key ECDSA P-384 Interim NIST-approved, deprecated NSA PP-26-4956 after 2030 (NIST
+(CN=\<script\>alert(1)\ after 2030, disallowed after Appendix Table II IR 8547, in 4
+</script\>,OU=[x](javas 2035 (NIST IR 8547). (CNSA 1.0); NIST IR years)
+cript:alert(1)) | a | b | What to do: Plan to reissue 8547 final (October
+`code` **b** # h the certificate with ML-DSA: 2026)
+\<!--,O=\"\>\<img NIST deprecates RSA,
+src=x ECDSA and EdDSA
+onerror=alert(1)\>,L=ev signatures after 2030.
+il iso zerowidth  tag nul
+bell
+[31mred[0m,ST=Long
+value Long value Long
+value Long value Long
+value Long value Long
+valu…)
+Advisory output, not a compliance certification. Page 2 of 4. Generated 4 December 2026, 12:00 UTC.
+--- page 3
+Action Category Item Status Detail and what to do Source Deadline
+4 Signature ecdsa-with-SHA384 on Pass NSA PP-26-4956
+CN=\<script\>alert(1)\ Appendix Table I;
+</script\>,OU=[x](javas NSA PP-26-4956
+cript:alert(1)) | a | b | Appendix Table II
+`code` **b** # h (CNSA 1.0)
+\<!--,O=\"\>\<img
+src=x
+onerror=alert(1)\>,L=ev
+il iso zerowidth  tag nul
+bell
+[31mred[0m,ST=Long
+value Long value Long
+value Long value Long
+value Long value Long
+valu…
+3 Root key ECDSA P-384 Interim NIST-approved, deprecated NSA PP-26-4956 after 2030 (NIST
+(CN=QuantumSSL after 2030, disallowed after Appendix Table II IR 8547, in 4
+hostile CA 2035 (NIST IR 8547). (CNSA 1.0); NIST IR years)
+\<b\>bold\</b\> | What to do: Plan a 8547 final (October
+pipe,O=QuantumSSL post-quantum root of trust, 2026); NSA
+test fixtures) such as ML-DSA: NIST PP-26-4956 §3 and
+deprecates RSA, ECDSA and footnote 3
+EdDSA signatures after 2030.
+4 Trust certificate chain Weak Chain does not validate: QuantumSSL rating
+unknown CA: root guide §2.1
+CN=QuantumSSL hostile CA
+\<b\>bold\</b\> |
+pipe,O=QuantumSSL test
+fixtures is not a trust anchor
+What to do: Serve a chain
+that ends at a trusted root:
+for a private CA, add its root
+as a trust anchor.
+4 Revocation revocation information Pass Leaf certificate carries a CRL draft-becker-cnsa2-
+information distribution point or OCSP tls-profile-06
+URL
+Deadlines that apply
+Date Authority Deadline When Note
+after 2030 NIST IR 8547 Quantum-vulnerable public-key algorithms in 4 years
+deprecated
+31 December 2031 EO 14412 / OMB Federal high value assets and high impact in 5 years
+M-26-15 systems must use PQC for digital signatures
+after 2035 NIST IR 8547 Quantum-vulnerable public-key algorithms in 9 years
+disallowed under NIST standards
+Certificate chain
+Trust: Not trusted. unknown CA: root CN=QuantumSSL hostile CA \<b\>bold\</b\> | pipe,O=QuantumSSL test fixtures is not
+a trust anchor
+Host name hostile.quantumssl.test matches the certificate.
+Revocation: Not checked.
+Certificate 0 (leaf)
+Subject CN=\<script\>alert(1)\</script\>,OU=[x](javascript:alert(1)) | a | b | `code` **b** # h \<!--,O=\"\>\<img src=x
+onerror=alert(1)\>,L=evil iso zerowidth  tag nul bell [31mred[0m,ST=Long value Long value Long value Long
+value Long value Long value Long valu…
+Issuer CN=QuantumSSL hostile CA \<b\>bold\</b\> | pipe,O=QuantumSSL test fixtures
+Key ECDSA P-384
+Signature ecdsa-with-SHA384
+Valid 2026-01-01 to 2036-01-01
+Advisory output, not a compliance certification. Page 3 of 4. Generated 4 December 2026, 12:00 UTC.
+--- page 4
+SANs hostile.quantumssl.test, <script>alert(1)</script>.hostile.quantumssl.test, "><img src=x
+onerror=alert(1)>.hostile.quantumssl.test, xn--bcher-kva.example (bücher.example), xn--pple-43d.com
+(аpple.com), xn--zz.example, xn--4dbrk0ce.example,
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbb
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.cccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+ccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.test,
+[x](javascript:alert(1)), san0.hostile.quantumssl.test, san1.hostile.quantumssl.test,
+san2.hostile.quantumssl.test, san3.hostile.quantumssl.test, san4.hostile.quantumssl.test,
+san5.hostile.quantumssl.test, san6.hostile.quantumssl.test, san7.hostile.quantumssl.test,
+san8.hostile.quantumssl.test, san9.hostile.quantumssl.test, san10.hostile.quantumssl.test,
+san11.hostile.quantumssl.test, san12.hostile.quantumssl.test, san13.hostile.quantumssl.test,
+san14.hostile.quantumssl.test, san15.hostile.quantumssl.test, san16.hostile.quantumssl.test,
+san17.hostile.quantumssl.test, san18.hostile.quantumssl.test, san19.hostile.quantumssl.test,
+san20.hostile.quantumssl.test, san21.hostile.quantumssl.test, san22.hostile.quantumssl.test,
+san23.hostile.quantumssl.test, san24.hostile.quantumssl.test, san25.hostile.quantumssl.test,
+san26.hostile.quantumssl.test, san27.hostile.quantumssl.test, san28.hostile.quantumssl.test,
+san29.hostile.quantumssl.test, san30.hostile.quantumssl.test, san31.hostile.quantumssl.test,
+san32.hostile.quantumssl.test, san33.hostile.quantumssl.test, san34.hostile.quantumssl.test,
+san35.hostile.quantumssl.test, san36.hostile.quantumssl.test, san37.hostile.quantumssl.test,
+san38.hostile.quantumssl.test, san39.hostile.quantumssl.test, san40.hostile.quantumssl.test,
+san41.hostile.quantumssl.test, san42.hostile.quantumssl.test, san43.hostile.quantumssl.test,
+san44.hostile.quantumssl.test, san45.hostile.quantumssl.test, san46.hostile.quantumssl.test,
+san47.hostile.quantumssl.test, san48.hostile.quantumssl.test, san49.hostile.quantumssl.test,
+san50.hostile.quantumssl.test, san51.hostile.quantumssl.test, san52.hostile.quantumssl.test,
+san53.hostile.quantumssl.test, san54.hostile.quantumssl.test, san55.hostile.quantumssl.test,
+san56.hostile.quantumssl.test, san57.hostile.quantumssl.test, san58.hostile.quantumssl.test,
+san59.hostile.quantumssl.test, san60.hostile.quantumssl.test, san61.hostile.quantumssl.test,
+san62.hostile.quantumssl.test, san63.hostile.quantumssl.test, san64.hostile.quantumssl.test,
+san65.hostile.quantumssl.test, san66.hostile.quantumssl.test, san67.hostile.quantumssl.test,
+san68.hostile.quantumssl.test, san69.hostile.quantumssl.test, san70.hostile.quantumssl.test,
+san71.hostile.quantumssl.test, san72.hostile.quantumssl.test, san73.hostile.quantumssl.test,
+san74.hostile.quantumssl.test, san75.hostile.quantumssl.test, san76.hostile.quantumssl.test,
+san77.hostile.quantumssl.test, san78.hostile.quantumssl.test, san79.hostile.quantumssl.test,
+san80.hostile.quantumssl.test, san81.hostile.quantumssl.test, san82.hostile.quantumssl.test,
+san83.hostile.quantumssl.test, san84.hostile.quantumssl.test, san85.hostile.quantumssl.test,
+san86.hostile.quantumssl.test, san87.hostile.quantumssl.test, san88.hostile.quantumssl.test,
+san89.hostile.quantumssl.test, san90.hostile.quantumssl.test, and 109 more
+SHA-256 da656fdd08609535f661e061eebe3ecf3a42b141a32a24e06dfd1a342a2c3d5e
+Certificate 1 (root)
+Subject CN=QuantumSSL hostile CA \<b\>bold\</b\> | pipe,O=QuantumSSL test fixtures
+Issuer CN=QuantumSSL hostile CA \<b\>bold\</b\> | pipe,O=QuantumSSL test fixtures
+Key ECDSA P-384
+Signature ecdsa-with-SHA384
+Valid 2026-01-01 to 2036-01-01
+SHA-256 80a1ee9688cd1ccda671c5839635bd7ec0ef385c65cd7beea062d32da840b111
+Advisory output, not a compliance certification. Page 4 of 4. Generated 4 December 2026, 12:00 UTC.

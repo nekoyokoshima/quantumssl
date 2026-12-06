@@ -1,0 +1,5 @@
+{{/* A table (plan 3c §4): a keyboard-scrollable wrapper (tables scroll sideways on small screens
+instead of shrinking text), the caption and the column headings. The argument is table caption
+column... (tableQuiet hides the caption where a card heading already names the table); the rows go
+between tableopen and tableclose. */}}{{define "tableopen"}}<div class="table-wrap" role="region" tabindex="0" aria-label="{{.Caption}}"><table class="data-table"><caption{{if .Quiet}} class="visually-hidden"{{end}}>{{.Caption}}</caption>{{with .Cols}}<thead><tr>{{range .}}<th scope="col">{{.}}</th>{{end}}</tr></thead>{{end}}<tbody>{{end}}
+{{define "tableclose"}}</tbody></table></div>{{end}}

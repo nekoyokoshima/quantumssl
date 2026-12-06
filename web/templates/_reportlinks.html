@@ -1,0 +1,34 @@
+{{/* "Download report" (SPEC §9.1, §9.6; plan 3c G54): a disclosure styled as a button that opens
+the format and paper choice, a plain GET form, so it works without JavaScript. The argument is
+the scan ID. */}}{{define "reportlinks"}}<details class="report-menu">
+<summary>Download report</summary>
+<div class="card report-panel">
+<form class="report-links" method="get" action="/scans/{{.}}/report">
+<div class="stack-tight">
+<div class="field"><label for="report-format">Format</label>
+<select id="report-format" name="format"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="json">JSON</option></select></div>
+<div class="field"><label for="report-paper">Paper size (PDF and HTML)</label>
+<select id="report-paper" name="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+<div><button type="submit" class="btn-secondary">Download</button></div>
+<p class="meta"><a href="/scans/{{.}}/result.json" download>Raw result (JSON)</a></p>
+</div>
+</form>
+</div>
+</details>{{end}}
+{{/* The comparison report (plan 3b §9.4): the same control for /compare/report. The argument
+is compareData. */}}{{define "comparelinks"}}<details class="report-menu">
+<summary>Download the comparison report</summary>
+<div class="card report-panel">
+<form class="report-links" method="get" action="/compare/report">
+<input type="hidden" name="a" value="{{.Before.ID}}">
+<input type="hidden" name="b" value="{{.After.ID}}">
+<div class="stack-tight">
+<div class="field"><label for="compare-format">Format</label>
+<select id="compare-format" name="format"><option value="pdf">PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="json">JSON</option></select></div>
+<div class="field"><label for="compare-paper">Paper size (PDF and HTML)</label>
+<select id="compare-paper" name="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+<div><button type="submit" class="btn-secondary">Download</button></div>
+</div>
+</form>
+</div>
+</details>{{end}}

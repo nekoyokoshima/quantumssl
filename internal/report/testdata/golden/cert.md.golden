@@ -1,0 +1,81 @@
+# QuantumSSL report
+
+| | |
+|---|---|
+| Profile | CNSA 2.0 |
+| Tool | QuantumSSL test |
+| Rules version | 1.5.0 |
+| Rating version | 1.3.0 |
+| Source | CLI |
+| Generated | 2026-12-04T12:00:00Z |
+
+Assessed as of 2026-12-04T12:00:00Z.
+
+> Advisory output, not a compliance certification.
+
+## `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`
+
+| | |
+|---|---|
+| Input | `mldsa87.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **A+** | 100 | A | same | certificate-only grade |
+
+Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 100 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+No cap applied.
+
+A+: Awarded.
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Pass | Leaf key: 1 item; Intermediate key: 1 item; Signature: 2 items; Root key: 1 item; Trust: 1 item; Revocation information: 1 item |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Pass | ML-DSA-87 (`CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures`): Pass |
+| 4 | Certificates and signatures on approved algorithms | Pass | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`): Pass; ML-DSA-87: Pass; ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`: Pass; ML-DSA-87 on `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures`: Pass; certificate chain: Pass; revocation information: Pass |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Pass | No mitigation needed |
+
+### Findings
+
+| Action | Category | Item | Status | Detail | Source | Deadline |
+|---|---|---|---|---|---|---|
+| 4 | Leaf key | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`) | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Intermediate key | ML-DSA-87 | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Signature | ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Signature | ML-DSA-87 on `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 3 | Root key | ML-DSA-87 (`CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures`) | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06; NSA PP-26-4956 §3 and footnote 3 |  |
+| 4 | Trust | certificate chain | Pass | Chain validates to `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` (test roots) | QuantumSSL rating guide §2.1 |  |
+| 4 | Revocation information | revocation information | Pass | Leaf certificate carries a CRL distribution point or OCSP URL | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Certificate chain
+
+Trust: Trusted. Anchor: `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` (test roots).
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 | `mldsa87.quantumssl.test` | 4516d60895babbcccccb6d5ea9e8c1b2464a5e7c0182558618cb8966bdf613fa |
+| 1 | intermediate | `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 |  | 04b60544fe54280c31b12696468dd4836a8bfe584c24caf3a641aeb29b35a4d2 |
+| 2 | root | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 |  | ae1e89574559226c2c4ccd5a0e59cb0158a14b03a2544f810881c279d692ea66 |
+
+---
+
+Advisory output, not a compliance certification. Generated 2026-12-04T12:00:00Z.

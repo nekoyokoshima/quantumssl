@@ -1,0 +1,12 @@
+{
+  "name": "QuantumSSL",
+  "short_name": "QuantumSSL",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "theme_color": "#00616B",
+  "background_color": "#F5F6F8",
+  "display": "browser"
+}

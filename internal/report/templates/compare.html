@@ -1,0 +1,42 @@
+{{define "compare.html"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{.Head}}
+<title>{{.Comparison.Title}}</title>
+</head>
+<body>{{with .Comparison}}
+<header class="report-header">
+<div class="brand">{{$.Logo}}</div>
+<h1>{{.Title}}</h1>
+<p class="disclaimer">{{$.Footer}}</p>
+</header>
+<main>
+<section><h2>Results compared</h2>
+<table><thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Target</th><td><bdi>{{.Before.Heading}}</bdi></td><td><bdi>{{.After.Heading}}</bdi></td></tr>
+<tr><th scope="row">Profile</th><td>{{.Before.Profile}}</td><td>{{.After.Profile}}</td></tr>
+<tr><th scope="row">Assessed as of</th><td>{{rfc3339 .Before.AssessedAsOf}}</td><td>{{rfc3339 .After.AssessedAsOf}}</td></tr>
+<tr><th scope="row">Grade</th><td><span class="chip {{gradeToken .Before.Grade}}">{{.Before.Grade}}</span></td><td><span class="chip {{gradeToken .After.Grade}}">{{.After.Grade}}</span></td></tr>
+<tr><th scope="row">Score</th><td>{{.Before.Score}}</td><td>{{.After.Score}}</td></tr>
+<tr><th scope="row">Leaf certificate SHA-256</th><td class="mono">{{.Before.LeafSHA256}}</td><td class="mono">{{.After.LeafSHA256}}</td></tr>
+</tbody></table>
+{{if .ProfilesDiffer}}<p class="notice">The two results were graded with different profiles, so their grades used different rules.</p>{{end}}
+<p>Grade: {{.GradeChange}}. Score change: {{.ScoreChange}}. Leaf certificate {{if .LeafChanged}}changed{{else}}unchanged{{end}}.</p>
+</section>
+<section><h2>Category scores</h2>
+<table><thead><tr><th scope="col">Category</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+<tbody>{{range .Categories}}<tr><td>{{.Name}}</td><td>{{.Before}}</td><td>{{.After}}</td><td>{{.Change}}</td></tr>{{end}}</tbody></table></section>
+<section><h2>Caps added</h2>{{template "caprows" .CapsAdded}}</section>
+<section><h2>Caps removed</h2>{{template "caprows" .CapsRemoved}}</section>
+{{range .FindingGroups}}{{$g := .}}<section><h2>Findings {{.Title}}</h2>
+{{if .Rows}}<table><thead><tr><th scope="col">Category</th><th scope="col">Item</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Detail</th>{{if $g.ShowRemedy}}<th scope="col">What to do</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr><td>{{.Category}}</td><td>{{template "text" .Item}}</td><td>{{if .Before}}{{.Before}}{{else}}absent{{end}}</td><td>{{if .After}}{{.After}}{{else}}absent{{end}}</td><td>{{template "text" .Detail}}</td>{{if $g.ShowRemedy}}<td>{{template "text" .Remedy}}</td>{{end}}</tr>{{end}}</tbody></table>{{else}}<p>None.</p>{{end}}
+</section>{{end}}
+</main>
+<footer class="report-footer"><p>{{$.Footer}} Generated {{rfc3339 .Generated}}.</p></footer>
+{{end}}</body>
+</html>{{end}}
+{{define "caprows"}}{{if .}}<table><thead><tr><th scope="col">Rule</th><th scope="col">Effect</th><th scope="col">Reason</th><th scope="col">Source</th></tr></thead>
+<tbody>{{range .}}<tr><td>{{.ID}}</td><td>{{.Effect}}</td><td>{{template "text" .Reason}}</td><td>{{.Sources}}</td></tr>{{end}}</tbody></table>{{else}}<p>None.</p>{{end}}{{end}}

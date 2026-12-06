@@ -1,0 +1,326 @@
+# QuantumSSL algorithm classification rules.
+#
+# Two kinds of table:
+#   - Identification: OID -> algorithm (key_algorithm_oids, curve_oids, signature_algorithm_oids).
+#   - Classification: algorithm -> one status per profile, with sources (everything else).
+# Statuses (SPEC section 5): PASS, INTERIM, PQC_NON_PROFILE, WEAK, UNKNOWN, NOT_APPLICABLE.
+# Scores do NOT live here: they are in internal/rating/rating.yaml.
+#
+# Profile meanings (docs/DECISIONS.md D-020, approved 2026-12-04):
+#   cnsa2: PASS = CNSA 2.0 (Appendix Table I, CNSA 2.0 protocol profiles); INTERIM = CNSA 1.0 (Table II, RFC 9151).
+#   nist:  PASS = quantum-resistant and NIST-approved (FIPS 203/204/205, SP 800-208);
+#          INTERIM = NIST-approved, deprecated after 2030, disallowed after 2035 (NIST IR 8547 Tables 2 and 4).
+#
+# The loader rejects unknown fields, unknown source keys, unknown statuses, and entries without a source.
+# Every row that can produce a status other than Pass names a remedy per profile (remedies.yaml);
+# profile_notes replace the note, and the Interim note, under one profile (D-123, G65).
+
+rules_version: "1.5.0"
+
+# Worst-first order used when several findings roll up into one checklist action (D-021).
+status_severity: [WEAK, UNKNOWN, PQC_NON_PROFILE, INTERIM, PASS, NOT_APPLICABLE]
+
+# Text added to every INTERIM finding, per profile (D-020 / Q-5).
+interim_notes:
+  cnsa2: "CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6)."
+  nist: "NIST-approved, deprecated after 2030, disallowed after 2035 (NIST IR 8547)."
+
+sources:
+  ADV-1: "NSA PP-26-4956 §1 (algorithms not approved: DSA, curves other than P-384/P-521, EdDSA, deprecated DH, pairing-based)"
+  ADV-2: "NSA PP-26-4956 §2 (TLS 1.3, PQC where available, RFC 10024 hybrids, remove weak curves/DH incl. IKE groups 22-24)"
+  ADV-3: "NSA PP-26-4956 §3 and footnote 3 (roots RSA 3K or P-384; 2K legacy only)"
+  ADV-T1: "NSA PP-26-4956 Appendix Table I (CNSA 2.0)"
+  ADV-T2: "NSA PP-26-4956 Appendix Table II (CNSA 1.0)"
+  FAQ-7: "CNSA 2.0 FAQ v2.2 p.10-11 (only FIPS 203/204 ML-KEM/ML-DSA; pre-standard Kyber/Dilithium not compliant)"
+  FAQ-11: "CNSA 2.0 FAQ v2.2 p.11 (LMS/XMSS only; HSS and XMSS^MT not allowed; SLH-DSA not approved for any NSS use)"
+  FAQ-14: "CNSA 2.0 FAQ v2.2 p.14 (SHA-3/SHAKE not general-purpose)"
+  FAQ-15: "CNSA 2.0 FAQ v2.2 p.15-16 (FN-DSA not expected; HashML-DSA not allowed)"
+  FAQ-24: "CNSA 2.0 FAQ v2.2 p.24 (small curves deprecated since 2016; P-384 or RSA >= 3072)"
+  FAQ-27: "CNSA 2.0 FAQ v2.2 p.27 (NSA will not add NIST Lightweight Cryptography (Ascon) ciphers to CNSA)"
+  FAQ-30: "CNSA 2.0 FAQ v2.2 p.29-30 (parallel PKI; no multiple algorithms in one certificate; no non-standard QR)"
+  CNSA-TLS: "draft-becker-cnsa2-tls-profile-06 §§4-12 (ML-KEM-1024 0x0202, TLS_AES_256_GCM_SHA384, ML-DSA-87 0x0906)"
+  CNSA-SSH: "draft-becker-cnsa2-ssh-profile-08 §4.1 (mlkem1024-sha384, ssh-mldsa-87, AEAD_AES_256_GCM / aes256-gcm@openssh.com)"
+  RFC9151: "RFC 9151 (CNSA 1.0 TLS profile; still governs TLS 1.2 per draft-becker-cnsa2-tls-profile-06 §1)"
+  RFC10024: "RFC 10024 (PQ/T hybrid key agreement for TLS 1.3)"
+  RFC10042: "RFC 10042 (ML-KEM hybrid key exchange for SSH)"
+  RFC5114: "RFC 5114 §2.1-2.3 (fixed-subgroup MODP groups = IKE groups 22-24)"
+  RFC7919: "RFC 7919 Appendix A (ffdhe2048-8192 named groups)"
+  IANA-SUITES: "IANA TLS Cipher Suites registry (tls-parameters-4.csv), retrieved 2026-12-04"
+  IANA-GROUPS: "IANA TLS Supported Groups registry, retrieved 2026-12-04"
+  CSOR: "NIST Computer Security Objects Register, retrieved 2026-12-04"
+  RFC5480: "RFC 5480 / RFC 8410 / RFC 3279 (classical SubjectPublicKeyInfo and signature OIDs)"
+  RFC9802: "RFC 9802 / RFC 8708 (HSS/LMS and XMSS/XMSS^MT in X.509)"
+  COMPOSITE: "draft-ietf-lamps-pq-composite-sigs-19 (composite ML-DSA OIDs 1.3.6.1.5.5.7.6.37-54)"
+  IR8547: "NIST IR 8547 final (October 2026) Tables 2-8"
+  IR8547-4: "NIST IR 8547 final (October 2026) §4 (deprecated after 2030, disallowed after 2035; EO 14412 / OMB M-26-15: PQC key establishment by 31 Dec 2030, signatures by 31 Dec 2031; EO 14306: TLS 1.3 by 2 Jan 2030)"
+  FAQ-17: "CNSA 2.0 FAQ v2.2 pp.17-19 (CNSSP 15: CNSA 2.0 in new NSS acquisitions from 1 Jan 2027; phase-out by 31 Dec 2030; full QR by 31 Dec 2031)"
+  FAQ-24-ROOTS: "CNSA 2.0 FAQ v2.2 p.24 (from 2027 no new NSS product with a burned-in root of trust relying on a non-QR primitive)"
+  CHROME-SIGALGS: "Chromium net/socket/ssl_client_socket_impl.cc kVerifyPrefs (main at 9fff907a3d4b6615c200a6f5fca5edcdd307dc28) and net/base/features.cc kTlsMldsaSignatures (enabled by default from Chrome 150, branch 7871); chromestatus feature 5174590524489728; checked 2026-12-04"
+  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026 ('Chrome will soon block certificate chains that include P-256 CA keys') and Chrome Security blog 3 Dec 2026: from 15 Mar 2027 00:00 UTC, chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key are blocked"
+  # Cited by remedies.yaml (Phase 3d). The texts of keys that rating.yaml also has are the same.
+  ADV-4: "NSA PP-26-4956 §4"
+  ADV-5: "NSA PP-26-4956 §5"
+  ADV-6: "NSA PP-26-4956 §6"
+  IR8547-TLS: "NIST IR 8547 final (October 2026) §4.1.2 (ML-KEM-768 is the recommended default) and §4.2 (TLS 1.3 hybrid key exchange as a near-term path)"
+  PRG-2.1: "QuantumSSL rating guide §2.1"
+  PRG-3.5: "QuantumSSL rating guide §3.5"
+  PRG-4: "QuantumSSL rating guide §4"
+  PRG-5: "QuantumSSL rating guide §5"
+  PRG-6: "QuantumSSL rating guide §6"
+  SSL-CI: "SSL Labs rating guide, Certificate Inspection"
+  DEC: "QuantumSSL decision record"   # docs/DECISIONS.md, the entry named in the YAML comment
+
+protocols:
+  - {id: ssl2,   status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2], remedy: {cnsa2: proto-off, nist: proto-off}}
+  - {id: ssl3,   status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2], remedy: {cnsa2: proto-off, nist: proto-off}}
+  - {id: tls1.0, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2], remedy: {cnsa2: proto-off, nist: proto-off}}
+  - {id: tls1.1, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2], remedy: {cnsa2: proto-off, nist: proto-off}}
+  - {id: tls1.2, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-2, RFC9151], note: "Only where TLS 1.3 is impossible, following CNSA 1.0 (RFC 9151)", remedy: {cnsa2: tls12-cnsa2, nist: tls12-nist}, profile_notes: {nist: "Agencies must support TLS 1.3 by 2 January 2030 (NIST IR 8547 §4)"}}
+  - {id: tls1.3, status: {cnsa2: PASS, nist: PASS}, source: [ADV-2, CNSA-TLS]}
+
+# TLS named groups. Code points verified in IANA on 2026-12-04 (D-001).
+# pqc: false means "counts as classical" for R6/R7 (Kyber drafts included, rating guide §3.3).
+tls_groups:
+  - {code: 0x0202, name: MLKEM1024,          pqc: true,  status: {cnsa2: PASS,            nist: PASS}, source: [ADV-T1, CNSA-TLS]}
+  - {code: 0x11ED, name: SecP384r1MLKEM1024, pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-2, RFC10024, CNSA-TLS, IR8547], note: "RFC 10024 hybrid permitted by advisory §2; not in the CNSA 2.0 TLS profile", remedy: {cnsa2: grp-hybrid-cnsa2}}
+  - {code: 0x0201, name: MLKEM768,           pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: grp-mlkem1024}}
+  - {code: 0x11EC, name: X25519MLKEM768,     pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-T1, RFC10024, IR8547], remedy: {cnsa2: grp-mlkem1024}}
+  - {code: 0x11EB, name: SecP256r1MLKEM768,  pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-T1, RFC10024, IR8547], remedy: {cnsa2: grp-mlkem1024}}
+  - {code: 0x0200, name: MLKEM512,           pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: grp-mlkem1024}}
+  - {code: 0x11EF, name: MLKEM1024X448,      pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [IANA-GROUPS, ADV-T1, IR8547], remedy: {cnsa2: grp-mlkem1024}}   # D-002
+  - {code: 0x11E9, name: SecP256r1MLKEM512,  pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [IANA-GROUPS, IR8547], remedy: {cnsa2: grp-mlkem1024}}   # D-002
+  - {code: 0x11EA, name: MLKEM512X25519,     pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [IANA-GROUPS, IR8547], remedy: {cnsa2: grp-mlkem1024}}   # D-002
+  - {code: 0x11EE, name: curveSM2MLKEM768,   pqc: true,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [IANA-GROUPS, IR8547], remedy: {cnsa2: grp-mlkem1024}}   # D-002
+  - {code: 0x6399, name: X25519Kyber768Draft00,    pqc: false, obsolete: true, status: {cnsa2: WEAK, nist: WEAK}, source: [FAQ-7, RFC10024], note: "Obsolete pre-standard Kyber: not post-quantum support", remedy: {cnsa2: grp-kyber-cnsa2, nist: grp-kyber-nist}}
+  - {code: 0x639A, name: SecP256r1Kyber768Draft00, pqc: false, obsolete: true, status: {cnsa2: WEAK, nist: WEAK}, source: [FAQ-7, RFC10024], note: "Obsolete pre-standard Kyber: not post-quantum support", remedy: {cnsa2: grp-kyber-cnsa2, nist: grp-kyber-nist}}
+  - {code: 0x0018, name: secp384r1, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, RFC9151, IR8547], remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}
+  - {code: 0x0019, name: secp521r1, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-1, IR8547], note: "Advisory §1 tolerates P-521; Table II and RFC 9151 name P-384 only", remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}   # D-012
+  - {code: 0x0017, name: secp256r1, pqc: false, status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-1, FAQ-24, IR8547], remedy: {cnsa2: grp-remove-curve, nist: grp-replace-nist}}
+  - {code: 0x001D, name: x25519,    pqc: false, status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-1, IR8547], remedy: {cnsa2: grp-remove-curve, nist: grp-replace-nist}, profile_notes: {nist: "SP 800-56A Rev. 3 Table 24 does not list Curve25519/Curve448; SP 800-186 recommends the curve. QuantumSSL keeps it Interim"}}   # D-052
+  - {code: 0x001E, name: x448,      pqc: false, status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-1, IR8547], remedy: {cnsa2: grp-remove-curve, nist: grp-replace-nist}, profile_notes: {nist: "SP 800-56A Rev. 3 Table 24 does not list Curve25519/Curve448; SP 800-186 recommends the curve. QuantumSSL keeps it Interim"}}   # D-052
+  - {code: 0x0100, name: ffdhe2048, pqc: false, status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-T2, IR8547], remedy: {cnsa2: grp-remove-ffdhe-cnsa2, nist: grp-replace-nist}}
+  - {code: 0x0101, name: ffdhe3072, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, RFC9151, IR8547], remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}
+  - {code: 0x0102, name: ffdhe4096, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, RFC9151, IR8547], remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}
+  - {code: 0x0103, name: ffdhe6144, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, IR8547], note: "Table II minimum 3072; RFC 9151 lists only 3072/4096", remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}   # D-012
+  - {code: 0x0104, name: ffdhe8192, pqc: false, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, IR8547], remedy: {cnsa2: grp-replace-cnsa2, nist: grp-replace-nist}}   # D-012
+  - {code: 0x001F, name: brainpoolP256r1tls13, pqc: false, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-1], remedy: {cnsa2: grp-remove-curve, nist: grp-remove-curve}}
+  - {code: 0x0020, name: brainpoolP384r1tls13, pqc: false, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-1], remedy: {cnsa2: grp-remove-curve, nist: grp-remove-curve}}
+  - {code: 0x0021, name: brainpoolP512r1tls13, pqc: false, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-1], remedy: {cnsa2: grp-remove-curve, nist: grp-remove-curve}}
+
+# TLS 1.2 (and earlier) key exchange that is not a named group. Sizes in bits. First match wins.
+tls12_key_exchange:
+  - {kind: rsa_transport, min_bits: 3072, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, RFC9151, IR8547], remedy: {cnsa2: kex-rsa-plan-cnsa2, nist: kex-rsa-plan-nist}}
+  - {kind: rsa_transport, min_bits: 2048, status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-T2, IR8547], remedy: {cnsa2: kex-rsa-remove-cnsa2, nist: kex-rsa-plan-nist}}
+  - {kind: rsa_transport,                 status: {cnsa2: WEAK, nist: WEAK},    source: [IR8547], remedy: {cnsa2: kex-rsa-remove-cnsa2, nist: kex-rsa-remove-nist}}
+  - {kind: dhe, min_bits: 3072, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, RFC9151, IR8547], remedy: {cnsa2: kex-dhe-replace-cnsa2, nist: kex-dhe-replace-nist}}
+  - {kind: dhe, min_bits: 2048, status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-T2, IR8547], remedy: {cnsa2: kex-dhe-small-cnsa2, nist: kex-dhe-replace-nist}}
+  - {kind: dhe,                 status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-1, IR8547], remedy: {cnsa2: kex-dhe-small-cnsa2, nist: kex-dhe-small-nist}}
+  - {kind: dhe_fixed_subgroup,  status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-2, RFC5114], note: "RFC 5114 primes = IKE groups 22-24", remedy: {cnsa2: kex-rfc5114, nist: kex-rfc5114}}
+  - {kind: ecdhe_other_curve,   status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-1], remedy: {cnsa2: kex-other-curve, nist: kex-other-curve}}
+  - {kind: anonymous,           status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-2], remedy: {cnsa2: kex-anon, nist: kex-anon}}
+  - {kind: export,              status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-2], remedy: {cnsa2: kex-export, nist: kex-export}}
+  - {kind: "null",              status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-2], remedy: {cnsa2: kex-null, nist: kex-null}}
+  - {kind: weak_key,            status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-1], remedy: {cnsa2: kex-weak-key, nist: kex-weak-key}}
+
+# Bulk ciphers (TLS suite components; SSH ciphers have their own table).
+ciphers:
+  - {id: AES-256-GCM,       status: {cnsa2: PASS,    nist: PASS}, source: [ADV-T1, CNSA-TLS, IR8547]}
+  - {id: AES-256-CCM,       status: {cnsa2: INTERIM, nist: PASS}, source: [ADV-T1, RFC9151, IR8547], note: "AES-256 is CNSA strength; the TLS profiles require GCM", remedy: {cnsa2: cipher-gcm-cnsa2}}   # D-022
+  - {id: AES-256-CBC,       status: {cnsa2: INTERIM, nist: PASS}, source: [ADV-T1, RFC9151, IR8547], remedy: {cnsa2: cipher-gcm-cnsa2}}   # D-022
+  - {id: AES-128-GCM,       status: {cnsa2: WEAK,    nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2}}
+  - {id: AES-128-CCM,       status: {cnsa2: WEAK,    nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2}}
+  - {id: AES-128-CBC,       status: {cnsa2: WEAK,    nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2}}
+  - {id: ASCON-AEAD128,     status: {cnsa2: WEAK,    nist: PASS}, source: [FAQ-27, IR8547], note: "NIST SP 800-232; approved by IR 8547 Table 7 (128-bit); NSA will not add it to CNSA (FAQ p.27).", remedy: {cnsa2: cipher-ascon-cnsa2}}   # D-074
+  - {id: CHACHA20-POLY1305, status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], note: "Not NIST-approved (IR 8547 Tables 6-7)", remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}   # Q-6
+  - {id: CAMELLIA-256,      status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: CAMELLIA-128,      status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: ARIA-256,          status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: ARIA-128,          status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: SEED,              status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: 3DES-EDE,          status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1, IR8547], note: "112-bit: disallowed by NIST in 2030", remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-3des-nist}}
+  - {id: IDEA,              status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: RC4,               status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: DES,               status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: EXPORT,            status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1], remedy: {cnsa2: cipher-remove-cnsa2, nist: cipher-remove-nist}}
+  - {id: "NULL",            status: {cnsa2: WEAK,    nist: WEAK}, source: [ADV-T1], remedy: {cnsa2: cipher-null, nist: cipher-null}}
+
+hashes:
+  - {id: SHA-512,  status: {cnsa2: PASS, nist: PASS},    source: [ADV-T1]}
+  - {id: SHA-384,  status: {cnsa2: PASS, nist: PASS},    source: [ADV-T1, ADV-T2]}
+  - {id: SHA-256,  status: {cnsa2: WEAK, nist: PASS},    source: [ADV-T1, IR8547], remedy: {cnsa2: sig-sha2-plan-cnsa2}}
+  - {id: SHA-224,  status: {cnsa2: WEAK, nist: INTERIM}, source: [ADV-T1, IR8547], note: "112-bit collision strength; NIST disallows 112-bit symmetric in 2030", remedy: {cnsa2: sig-sha2-plan-cnsa2, nist: sig-sha224-nist}, profile_notes: {nist: "112-bit collision strength: NIST disallows it in 2030"}}
+  - {id: SHA3-384, status: {cnsa2: WEAK, nist: PASS},    source: [FAQ-14], note: "CNSA allows SHA-3 only inside hardware integrity checks", remedy: {cnsa2: sig-sha3-cnsa2}}
+  - {id: SHA3-512, status: {cnsa2: WEAK, nist: PASS},    source: [FAQ-14], remedy: {cnsa2: sig-sha3-cnsa2}}
+  - {id: SHA-1,    status: {cnsa2: WEAK, nist: WEAK},    source: [IR8547], remedy: {cnsa2: sig-sha2-cnsa2, nist: sig-sha1-nist}}
+  - {id: MD5,      status: {cnsa2: WEAK, nist: WEAK},    source: [IR8547], remedy: {cnsa2: sig-sha2-cnsa2, nist: sig-md-nist}}
+  - {id: MD2,      status: {cnsa2: WEAK, nist: WEAK},    source: [IR8547], remedy: {cnsa2: sig-sha2-cnsa2, nist: sig-md-nist}}
+
+# ---------------------------------------------------------------- Identification tables
+
+# SubjectPublicKeyInfo algorithm OIDs (D-003).
+key_algorithm_oids:
+  - {oid: 1.2.840.113549.1.1.1,  family: RSA, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.10, family: RSA, note: "RSASSA-PSS key", source: [RFC5480]}
+  - {oid: 1.2.840.10045.2.1,     family: ECDSA, source: [RFC5480]}
+  - {oid: 1.3.101.112,           family: Ed25519, source: [RFC5480]}
+  - {oid: 1.3.101.113,           family: Ed448, source: [RFC5480]}
+  - {oid: 1.2.840.10040.4.1,     family: DSA, source: [RFC5480]}
+  - {oid: 2.16.840.1.101.3.4.3.17, family: ML-DSA, param: ML-DSA-44, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.18, family: ML-DSA, param: ML-DSA-65, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.19, family: ML-DSA, param: ML-DSA-87, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.20, family: SLH-DSA, param: SLH-DSA-SHA2-128s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.21, family: SLH-DSA, param: SLH-DSA-SHA2-128f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.22, family: SLH-DSA, param: SLH-DSA-SHA2-192s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.23, family: SLH-DSA, param: SLH-DSA-SHA2-192f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.24, family: SLH-DSA, param: SLH-DSA-SHA2-256s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.25, family: SLH-DSA, param: SLH-DSA-SHA2-256f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.26, family: SLH-DSA, param: SLH-DSA-SHAKE-128s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.27, family: SLH-DSA, param: SLH-DSA-SHAKE-128f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.28, family: SLH-DSA, param: SLH-DSA-SHAKE-192s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.29, family: SLH-DSA, param: SLH-DSA-SHAKE-192f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.30, family: SLH-DSA, param: SLH-DSA-SHAKE-256s, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.31, family: SLH-DSA, param: SLH-DSA-SHAKE-256f, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.32, family: HashML-DSA, param: HashML-DSA-44-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.33, family: HashML-DSA, param: HashML-DSA-65-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.34, family: HashML-DSA, param: HashML-DSA-87-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.35, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-128s-with-SHA256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.36, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-128f-with-SHA256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.37, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-192s-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.38, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-192f-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.39, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-256s-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.40, family: HashSLH-DSA, param: HashSLH-DSA-SHA2-256f-with-SHA512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.41, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-128s-with-SHAKE128, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.42, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-128f-with-SHAKE128, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.43, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-192s-with-SHAKE256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.44, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-192f-with-SHAKE256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.45, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-256s-with-SHAKE256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.3.46, family: HashSLH-DSA, param: HashSLH-DSA-SHAKE-256f-with-SHAKE256, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.4.1, family: ML-KEM, param: ML-KEM-512, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.4.2, family: ML-KEM, param: ML-KEM-768, source: [CSOR]}
+  - {oid: 2.16.840.1.101.3.4.4.3, family: ML-KEM, param: ML-KEM-1024, source: [CSOR]}
+  - {oid: 1.2.840.113549.1.9.16.3.17, family: LMS-HSS, source: [RFC9802], note: "param LMS (L=1) or HSS (L>1) is read from the key"}
+  - {oid: 1.3.6.1.5.5.7.6.34, family: XMSS, source: [RFC9802]}
+  - {oid: 1.3.6.1.5.5.7.6.35, family: XMSSMT, source: [RFC9802]}
+  - {oid: 1.3.6.1.5.5.7.6.37, family: Composite-ML-DSA, param: MLDSA44-RSA2048-PSS-SHA256, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.38, family: Composite-ML-DSA, param: MLDSA44-RSA2048-PKCS15-SHA256, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.39, family: Composite-ML-DSA, param: MLDSA44-Ed25519-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.40, family: Composite-ML-DSA, param: MLDSA44-ECDSA-P256-SHA256, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.41, family: Composite-ML-DSA, param: MLDSA65-RSA3072-PSS-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.42, family: Composite-ML-DSA, param: MLDSA65-RSA3072-PKCS15-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.43, family: Composite-ML-DSA, param: MLDSA65-RSA4096-PSS-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.44, family: Composite-ML-DSA, param: MLDSA65-RSA4096-PKCS15-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.45, family: Composite-ML-DSA, param: MLDSA65-ECDSA-P256-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.46, family: Composite-ML-DSA, param: MLDSA65-ECDSA-P384-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.47, family: Composite-ML-DSA, param: MLDSA65-ECDSA-brainpoolP256r1-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.48, family: Composite-ML-DSA, param: MLDSA65-Ed25519-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.49, family: Composite-ML-DSA, param: MLDSA87-ECDSA-P384-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.50, family: Composite-ML-DSA, param: MLDSA87-ECDSA-brainpoolP384r1-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.51, family: Composite-ML-DSA, param: MLDSA87-Ed448-SHAKE256, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.52, family: Composite-ML-DSA, param: MLDSA87-RSA3072-PSS-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.53, family: Composite-ML-DSA, param: MLDSA87-RSA4096-PSS-SHA512, source: [COMPOSITE]}
+  - {oid: 1.3.6.1.5.5.7.6.54, family: Composite-ML-DSA, param: MLDSA87-ECDSA-P521-SHA512, source: [COMPOSITE]}
+
+# Named curves for id-ecPublicKey (RFC 5480, RFC 5639).
+curve_oids:
+  - {oid: 1.2.840.10045.3.1.1, curve: P-192, bits: 192}
+  - {oid: 1.3.132.0.33,        curve: P-224, bits: 224}
+  - {oid: 1.2.840.10045.3.1.7, curve: P-256, bits: 256}
+  - {oid: 1.3.132.0.34,        curve: P-384, bits: 384}
+  - {oid: 1.3.132.0.35,        curve: P-521, bits: 521}
+  - {oid: 1.3.132.0.10,        curve: secp256k1, bits: 256}
+  - {oid: 1.3.36.3.3.2.8.1.1.7,  curve: brainpoolP256r1, bits: 256}
+  - {oid: 1.3.36.3.3.2.8.1.1.11, curve: brainpoolP384r1, bits: 384}
+  - {oid: 1.3.36.3.3.2.8.1.1.13, curve: brainpoolP512r1, bits: 512}
+
+# Hash algorithm OIDs (RSASSA-PSS parameters; RFC 4055, RFC 5754, NIST CSOR).
+hash_oids:
+  - {oid: 1.3.14.3.2.26,           hash: SHA-1}
+  - {oid: 2.16.840.1.101.3.4.2.4,  hash: SHA-224}
+  - {oid: 2.16.840.1.101.3.4.2.1,  hash: SHA-256}
+  - {oid: 2.16.840.1.101.3.4.2.2,  hash: SHA-384}
+  - {oid: 2.16.840.1.101.3.4.2.3,  hash: SHA-512}
+  - {oid: 2.16.840.1.101.3.4.2.9,  hash: SHA3-384}
+  - {oid: 2.16.840.1.101.3.4.2.10, hash: SHA3-512}
+  - {oid: 1.2.840.113549.2.5,      hash: MD5}
+
+# Certificate signature algorithm OIDs. PQC, composite and hash-based signatures reuse key_algorithm_oids.
+signature_algorithm_oids:
+  - {oid: 1.2.840.113549.1.1.13, name: sha512WithRSAEncryption, family: RSA, hash: SHA-512, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.12, name: sha384WithRSAEncryption, family: RSA, hash: SHA-384, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.11, name: sha256WithRSAEncryption, family: RSA, hash: SHA-256, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.14, name: sha224WithRSAEncryption, family: RSA, hash: SHA-224, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.10, name: RSASSA-PSS, family: RSA, hash: from_params, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.5,  name: sha1WithRSAEncryption, family: RSA, hash: SHA-1, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.4,  name: md5WithRSAEncryption,  family: RSA, hash: MD5, source: [RFC5480]}
+  - {oid: 1.2.840.113549.1.1.2,  name: md2WithRSAEncryption,  family: RSA, hash: MD2, source: [RFC5480]}
+  - {oid: 1.2.840.10045.4.3.4, name: ecdsa-with-SHA512, family: ECDSA, hash: SHA-512, source: [RFC5480]}
+  - {oid: 1.2.840.10045.4.3.3, name: ecdsa-with-SHA384, family: ECDSA, hash: SHA-384, source: [RFC5480]}
+  - {oid: 1.2.840.10045.4.3.2, name: ecdsa-with-SHA256, family: ECDSA, hash: SHA-256, source: [RFC5480]}
+  - {oid: 1.2.840.10045.4.3.1, name: ecdsa-with-SHA224, family: ECDSA, hash: SHA-224, source: [RFC5480]}
+  - {oid: 1.2.840.10045.4.1,   name: ecdsa-with-SHA1,   family: ECDSA, hash: SHA-1, source: [RFC5480]}
+  - {oid: 1.3.101.112, name: Ed25519, family: Ed25519, source: [RFC5480]}
+  - {oid: 1.3.101.113, name: Ed448,   family: Ed448, source: [RFC5480]}
+  - {oid: 2.16.840.1.101.3.4.3.2, name: dsa-with-sha256, family: DSA, hash: SHA-256, source: [RFC5480]}
+  - {oid: 2.16.840.1.101.3.4.3.1, name: dsa-with-sha224, family: DSA, hash: SHA-224, source: [RFC5480]}
+  - {oid: 1.2.840.10040.4.3,      name: dsa-with-sha1,   family: DSA, hash: SHA-1, source: [RFC5480]}
+
+# ---------------------------------------------------------------- Public key classification
+# First match wins. Matching fields: family, param, curve, min_bits, max_bits.
+# context: pki applies to X.509 PKI and TLS certificates; code_signing to software/firmware signing (Phase 5).
+public_keys:
+  - {family: ML-DSA, param: ML-DSA-87, status: {cnsa2: PASS, nist: PASS}, source: [ADV-T1, CNSA-TLS]}
+  - {family: ML-DSA,                   status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [ADV-T1, IR8547], remedy: {cnsa2: key-mldsa-param-cnsa2}}
+  - {family: HashML-DSA,               status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-15, IR8547], remedy: {cnsa2: key-hashmldsa-cnsa2}}
+  - {family: SLH-DSA,                  status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-11, IR8547], remedy: {cnsa2: key-slhdsa-cnsa2}}
+  - {family: HashSLH-DSA,              status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-11, IR8547], remedy: {cnsa2: key-slhdsa-cnsa2}}
+  - {family: Composite-ML-DSA,         status: {cnsa2: PQC_NON_PROFILE, nist: PQC_NON_PROFILE}, source: [FAQ-30, DEC], note: "Not a NIST standard; NSS certificates carry one algorithm, not several", remedy: {cnsa2: key-composite-cnsa2, nist: key-composite-nist}}   # D-016
+  - {family: LMS-HSS, param: LMS, context: {pki: {cnsa2: PQC_NON_PROFILE, nist: PASS}, code_signing: {cnsa2: PASS, nist: PASS}}, source: [ADV-T1, FAQ-11, IR8547], note: "LMS is CNSA 2.0 for software/firmware signing only", remedy: {cnsa2: key-hashbased-cnsa2}}
+  - {family: LMS-HSS, param: HSS, status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-11, IR8547], remedy: {cnsa2: key-hashbased-cnsa2}}   # D-015, Q-1
+  - {family: LMS-HSS,              status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-11, IR8547], note: "level count unreadable", remedy: {cnsa2: key-hashbased-cnsa2}}
+  - {family: XMSS, context: {pki: {cnsa2: PQC_NON_PROFILE, nist: PASS}, code_signing: {cnsa2: PASS, nist: PASS}}, source: [ADV-T1, IR8547], note: "XMSS is CNSA 2.0 for software/firmware signing only", remedy: {cnsa2: key-hashbased-cnsa2}}
+  - {family: XMSSMT,               status: {cnsa2: PQC_NON_PROFILE, nist: PASS}, source: [FAQ-11, IR8547], remedy: {cnsa2: key-hashbased-cnsa2}}   # D-015, Q-1
+  - {family: ML-KEM,               status: {cnsa2: NOT_APPLICABLE, nist: NOT_APPLICABLE}, source: [ADV-T1], note: "KEM key in a certificate is not a signing key", remedy: {cnsa2: key-mlkem-cnsa2, nist: key-mlkem-nist}}
+  - {family: RSA, min_bits: 3072,  status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, IR8547], remedy: {cnsa2: key-interim-cnsa2, nist: key-interim-nist}}
+  - {family: RSA, min_bits: 2048,  status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-T2, IR8547], remedy: {cnsa2: key-rsa-small-cnsa2, nist: key-rsa2048-nist}}
+  - {family: RSA,                  status: {cnsa2: WEAK, nist: WEAK},       source: [IR8547], remedy: {cnsa2: key-rsa-tiny-cnsa2, nist: key-rsa-tiny-nist}}
+  - {family: ECDSA, curve: P-384,  status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2, IR8547], remedy: {cnsa2: key-interim-cnsa2, nist: key-interim-nist}}
+  - {family: ECDSA, curve: P-521,  status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-1, IR8547], remedy: {cnsa2: key-interim-cnsa2, nist: key-interim-nist}}   # D-012
+  - {family: ECDSA, curve: P-256,  status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-1, IR8547], remedy: {cnsa2: key-curve-cnsa2, nist: key-p256-nist}}
+  - {family: ECDSA, curve: P-224,  status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-1, IR8547], remedy: {cnsa2: key-curve-cnsa2, nist: key-interim-nist}}
+  - {family: ECDSA,                status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-1], remedy: {cnsa2: key-ec-other-cnsa2, nist: key-ec-other-nist}}
+  - {family: Ed25519,              status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-1, IR8547], remedy: {cnsa2: key-eddsa-cnsa2, nist: key-interim-nist}}
+  - {family: Ed448,                status: {cnsa2: WEAK, nist: INTERIM},    source: [ADV-1, IR8547], remedy: {cnsa2: key-eddsa-cnsa2, nist: key-interim-nist}}
+  - {family: DSA,                  status: {cnsa2: WEAK, nist: WEAK},       source: [ADV-1], note: "FIPS 186-5 no longer approves DSA signing", remedy: {cnsa2: key-dsa-cnsa2, nist: key-dsa-nist}}
+
+# ---------------------------------------------------------------- Later phases (data only for now)
+
+ike_groups:
+  - {id: 22, name: modp1024s160, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2, RFC5114]}
+  - {id: 23, name: modp2048s224, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2, RFC5114]}
+  - {id: 24, name: modp2048s256, status: {cnsa2: WEAK, nist: WEAK}, source: [ADV-2, RFC5114]}
+
+# SSH (Phase 5). Names verified in the IANA SSH registry and the CNSA SSH draft on 2026-12-04 (D-005).
+ssh_kex:
+  - {name: mlkem1024-sha384,         status: {cnsa2: PASS,            nist: PASS},            source: [CNSA-SSH]}
+  - {name: mlkem1024nistp384-sha384, status: {cnsa2: PQC_NON_PROFILE, nist: PASS},            source: [RFC10042, CNSA-SSH]}
+  - {name: mlkem768x25519-sha256,    status: {cnsa2: PQC_NON_PROFILE, nist: PASS},            source: [RFC10042]}
+  - {name: mlkem768nistp256-sha256,  status: {cnsa2: PQC_NON_PROFILE, nist: PASS},            source: [RFC10042]}
+  - {name: mlkem768-sha256,          status: {cnsa2: PQC_NON_PROFILE, nist: PASS},            source: [IR8547]}
+  - {name: mlkem512-sha256,          status: {cnsa2: PQC_NON_PROFILE, nist: PASS},            source: [IR8547]}
+  - {name: sntrup761x25519-sha512,   status: {cnsa2: PQC_NON_PROFILE, nist: PQC_NON_PROFILE}, source: [FAQ-30, IR8547], note: "sntrup761 is not a NIST standard"}   # Q-7
+  - {name: ecdh-sha2-nistp384,       status: {cnsa2: INTERIM,         nist: INTERIM},         source: [ADV-T2]}
+  - {name: ecdh-sha2-nistp521,       status: {cnsa2: INTERIM,         nist: INTERIM},         source: [ADV-1]}
+  - {name: ecdh-sha2-nistp256,       status: {cnsa2: WEAK,            nist: INTERIM},         source: [ADV-1, IR8547]}
+  - {name: curve25519-sha256,        status: {cnsa2: WEAK,            nist: INTERIM},         source: [ADV-1, IR8547]}
+  - {name: diffie-hellman-group14-sha1, status: {cnsa2: WEAK,         nist: WEAK},            source: [ADV-1, IR8547]}
+ssh_host_keys:
+  - {name: ssh-mldsa-87,        status: {cnsa2: PASS,    nist: PASS},    source: [CNSA-SSH]}
+  - {name: ecdsa-sha2-nistp384, status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2]}
+  - {name: rsa-sha2-512,        status: {cnsa2: INTERIM, nist: INTERIM}, source: [ADV-T2], note: "Interim only with modulus >= 3072"}
+  - {name: ssh-ed25519,         status: {cnsa2: WEAK,    nist: INTERIM}, source: [ADV-1, IR8547]}
+  - {name: ssh-rsa,             status: {cnsa2: WEAK,    nist: WEAK},    source: [IR8547], note: "SHA-1 signatures"}
+ssh_ciphers:
+  - {name: aes256-gcm@openssh.com,       status: {cnsa2: PASS,    nist: PASS}, source: [CNSA-SSH]}
+  - {name: AEAD_AES_256_GCM,             status: {cnsa2: PASS,    nist: PASS}, source: [CNSA-SSH]}
+  - {name: aes256-ctr,                   status: {cnsa2: INTERIM, nist: PASS}, source: [ADV-T1]}
+  - {name: chacha20-poly1305@openssh.com, status: {cnsa2: WEAK,   nist: WEAK}, source: [CNSA-SSH, IR8547]}

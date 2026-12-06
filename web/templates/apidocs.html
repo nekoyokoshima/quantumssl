@@ -1,0 +1,29 @@
+{{/* The API reference, rendered on the server (plan 3c §6.6). */}}{{define "frameclass"}}frame-narrow{{end}}
+{{define "content"}}
+{{with .Data}}
+<div class="stack-close">
+{{template "breadcrumb" "API"}}
+<h1>{{.Title}}</h1>
+<p class="meta">Version {{.Version}}. The same description as OpenAPI 3.1: <a href="/api/openapi.json">openapi.json</a>.</p>
+</div>
+<p class="measure">{{.Description}}</p>
+<nav class="card" aria-labelledby="h-ops"><h2 id="h-ops" class="card-title">Operations</h2>
+<ul class="lines nav-list">{{range .Groups}}<li><a href="#tag-{{lower .Name}}">{{.Name}}</a></li>{{end}}</ul></nav>
+{{range .Groups}}<section class="stack" aria-labelledby="tag-{{lower .Name}}"><h2 id="tag-{{lower .Name}}">{{.Name}}</h2>
+<p class="measure">{{.Description}}</p>
+{{range .Ops}}<article class="card api-op api-method-{{lower .Method}}" aria-labelledby="op-{{.ID}}">
+<h3 id="op-{{.ID}}" class="row"><span class="api-method">{{.Method}}</span><code class="wrap-anywhere">{{.Path}}</code></h3>
+<p><strong>{{.Summary}}.</strong> {{.Description}}</p>
+<p>Scope: {{.Scope}}{{if .Anonymous}} (or no token where the server allows anonymous lookups){{end}}.</p>
+{{with .Params}}<h4>Parameters</h4>
+<div class="table-wrap" role="region" tabindex="0" aria-label="Parameters"><table class="data-table"><thead><tr><th scope="col">Name</th><th scope="col">In</th><th scope="col">Required</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+<tbody>{{range .}}<tr><td><code>{{.Name}}</code></td><td>{{.In}}</td><td>{{if .Required}}yes{{else}}no{{end}}</td><td>{{.Schema.Type}}{{range .Schema.Notes}}; {{.}}{{end}}</td><td>{{.Description}}</td></tr>{{end}}</tbody></table></div>{{end}}
+{{with .Body}}<h4>Request body</h4>{{range .}}<p>{{.Type}}</p>{{template "schemanode" .Schema}}{{with .Example}}<p>Example:</p><pre><code>{{.}}</code></pre>{{end}}{{end}}{{end}}
+<h4>Responses</h4>
+<dl>{{range .Responses}}<dt>{{.Status}}</dt><dd>{{.Description}}{{range .Headers}}<br>Header {{.}}{{end}}{{range .Bodies}}<br>{{.Type}}: {{template "schemanode" .Schema}}{{end}}</dd>{{end}}</dl>
+</article>{{end}}
+</section>{{end}}
+{{end}}
+{{end}}
+{{define "schemanode"}}<ul class="schema"><li>{{template "schemaitem" .}}</li></ul>{{end}}
+{{define "schemaitem"}}{{with .Name}}<code>{{.}}</code>{{end}}{{if .Required}} (required){{end}} {{.Type}}{{range .Notes}}; {{.}}{{end}}{{if .Cut}} (see above){{end}}{{with .Description}}: {{.}}{{end}}{{with .Children}}<ul>{{range .}}<li>{{template "schemaitem" .}}</li>{{end}}</ul>{{end}}{{end}}

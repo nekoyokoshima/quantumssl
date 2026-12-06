@@ -1,0 +1,140 @@
+# QuantumSSL integration test servers (SPEC §11 testenv table, DECISIONS D-073).
+#   go run testenv/gen/main.go -out testenv/pki    # PKI, regenerated per run, never committed
+#   docker compose -f testenv/docker-compose.yml up -d --wait
+#   docker compose -f testenv/docker-compose.yml --profile legacy up -d   # + S5 (local only)
+# Ports are published on 127.0.0.1 only. Tests never probe anything else (spec/TESTING.md §6).
+# Expected grades for both profiles: testenv/README.md and internal/cli/tls_integration_test.go.
+name: quantumssl-testenv
+
+x-server: &server
+  image: quantumssl-testenv-openssl:3.5
+  build: ./openssl
+  read_only: true
+  cap_drop: [ALL]
+  volumes:
+    - ./pki:/pki:ro
+  healthcheck:
+    test: ["CMD", "nc", "-z", "127.0.0.1", "4433"]
+    interval: 1s
+    timeout: 2s
+    retries: 30
+
+services:
+  # S1: TLS 1.3 only, SecP384r1MLKEM1024 only, AES-256-GCM, RSA 3072 chain (cnsa2 A 89, nist A 92)
+  s1-pqc-hybrid:
+    <<: *server
+    ports: ["127.0.0.1:44301:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/rsa3072/cert.pem, -cert_chain, /pki/rsa3072/intermediates.pem, -key, /pki/rsa3072/key.pem]
+
+  # S2: TLS 1.3, X25519MLKEM768 + x25519, AES-256-GCM, P-384 chain with SHA-384 (A- both: R7, R8 / R7)
+  s2-pqc-x25519:
+    <<: *server
+    ports: ["127.0.0.1:44302:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, "X25519MLKEM768:x25519", -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/p384/cert.pem, -cert_chain, /pki/p384/intermediates.pem, -key, /pki/p384/key.pem]
+
+  # S3: TLS 1.2 + 1.3, x25519 + P-256, AES-128/256-GCM + ChaCha20, RSA 2048 leaf (cnsa2 C, nist B)
+  s3-classic:
+    <<: *server
+    ports: ["127.0.0.1:44303:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -min_protocol, TLSv1.2,
+      -groups, "x25519:P-256",
+      -ciphersuites, "TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256",
+      -cipher, "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305",
+      -cert, /pki/rsa2048/cert.pem, -cert_chain, /pki/rsa2048/intermediates.pem, -key, /pki/rsa2048/key.pem]
+
+  # S4: TLS 1.0-1.3, SecP384r1MLKEM1024 + P-384, AES-256 only, RSA 3072 (C both: R3 caps a B)
+  s4-tls10:
+    <<: *server
+    ports: ["127.0.0.1:44304:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -min_protocol, TLSv1,
+      -groups, "SecP384r1MLKEM1024:P-384", -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cipher, "ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-SHA:@SECLEVEL=0",
+      -cert, /pki/rsa3072/cert.pem, -cert_chain, /pki/rsa3072/intermediates.pem, -key, /pki/rsa3072/key.pem]
+
+  # S5: SSL 3.0-TLS 1.2 (F both: R1). Built from source: local only, never in CI (D-061).
+  s5-ssl3:
+    image: quantumssl-testenv-legacy:3.5
+    build: ./legacy
+    profiles: [legacy]
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - ./pki:/pki:ro
+    ports: ["127.0.0.1:44305:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -min_protocol, SSLv3, -max_protocol, TLSv1.2,
+      -groups, P-256, -cipher, "AES256-SHA:ECDHE-RSA-AES256-GCM-SHA384:@SECLEVEL=0",
+      -cert, /pki/rsa2048/cert.pem, -cert_chain, /pki/rsa2048/intermediates.pem, -key, /pki/rsa2048/key.pem]
+
+  # S6: S1 with an expired leaf (F both)
+  s6-expired:
+    <<: *server
+    ports: ["127.0.0.1:44306:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/rsa3072-expired/cert.pem, -cert_chain, /pki/rsa3072-expired/intermediates.pem, -key, /pki/rsa3072-expired/key.pem]
+
+  # S7: S1 with a self-signed leaf (T both)
+  s7-selfsigned:
+    <<: *server
+    ports: ["127.0.0.1:44307:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/rsa3072-selfsigned/cert.pem, -key, /pki/rsa3072-selfsigned/key.pem]
+
+  # S8: CNSA 2.0 TLS profile: TLS 1.3, MLKEM1024 only, AES-256-GCM only, ML-DSA-87 chain (A+ both)
+  s8-cnsa2-profile:
+    <<: *server
+    ports: ["127.0.0.1:44308:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/mldsa87/cert.pem, -cert_chain, /pki/mldsa87/intermediates.pem, -key, /pki/mldsa87/key.pem]
+
+  # S9: TLS 1.2 only, DHE with the RFC 5114 §2.3 group (IKE group 24), RSA 3072 (C both: R5, R6, R12)
+  s9-dhe-rfc5114:
+    <<: *server
+    ports: ["127.0.0.1:44309:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_2,
+      -cipher, DHE-RSA-AES256-GCM-SHA384, -dhparam, /pki/dh-rfc5114-2048-256.pem,
+      -cert, /pki/rsa3072/cert.pem, -cert_chain, /pki/rsa3072/intermediates.pem, -key, /pki/rsa3072/key.pem]
+
+  # S10: S1 accepting 0-RTT early data (A- both: R14)
+  s10-early-data:
+    <<: *server
+    ports: ["127.0.0.1:44310:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -early_data, -max_early_data, "16384",
+      -cert, /pki/rsa3072/cert.pem, -cert_chain, /pki/rsa3072/intermediates.pem, -key, /pki/rsa3072/key.pem]
+
+  # S11: S1 with no OCSP URL or CRL distribution point (A- both: R13)
+  s11-no-revocation:
+    <<: *server
+    ports: ["127.0.0.1:44311:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/rsa3072-norevocation/cert.pem, -cert_chain, /pki/rsa3072-norevocation/intermediates.pem, -key, /pki/rsa3072-norevocation/key.pem]
+
+  # S12 (Phase 2.5, R15): S1 with an ECDSA P-256 intermediate. The root is a private anchor
+  # (--ca-bundle), so R15 never caps it (D-083): cnsa2 B (R9), nist A, before and after
+  # 15 March 2027, with a WEAK browser_trust finding and a warning.
+  s12-p256-intermediate:
+    <<: *server
+    ports: ["127.0.0.1:44312:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, SecP384r1MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/p256-intermediate/cert.pem, -cert_chain, /pki/p256-intermediate/intermediates.pem, -key, /pki/p256-intermediate/key.pem]
+
+  # S13 (D-070, D-085): S8 serving two certificates. OpenSSL picks by signature_algorithms:
+  # ML-DSA-only and Chrome clients get the ML-DSA-87 chain (A+ both), a client without ML-DSA
+  # gets the RSA 3072 chain (reported, not graded).
+  s13-dual-cert:
+    <<: *server
+    ports: ["127.0.0.1:44313:4433"]
+    command: [s_server, -accept, "4433", -www, -quiet, -tls1_3,
+      -groups, MLKEM1024, -ciphersuites, TLS_AES_256_GCM_SHA384,
+      -cert, /pki/mldsa87/cert.pem, -cert_chain, /pki/mldsa87/intermediates.pem, -key, /pki/mldsa87/key.pem,
+      -dcert, /pki/rsa3072/cert.pem, -dcert_chain, /pki/rsa3072/intermediates.pem, -dkey, /pki/rsa3072/key.pem]

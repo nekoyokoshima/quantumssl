@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+{{.Head}}
+<title>{{.Title}}</title>
+</head>
+<body>
+<header class="report-header">
+<div class="brand">{{.Logo}}</div>
+<h1>{{.Title}}</h1>
+<dl class="facts">
+<dt>Profile</dt><dd>{{.Profile}}</dd>
+<dt>Tool</dt><dd>{{.Tool}} {{.ToolVersion}}</dd>
+<dt>Rules version</dt><dd>{{.RulesVersion}}</dd>
+<dt>Rating version</dt><dd>{{.RatingVersion}}</dd>
+{{with .Origin}}<dt>Source</dt><dd>{{.}}</dd>{{end}}
+<dt>Assessed as of</dt><dd>{{rfc3339 .AssessedAsOf}}{{if .AsOfOverride}} (--as-of){{end}}</dd>
+<dt>Generated</dt><dd>{{rfc3339 .Generated}}</dd>
+</dl>
+<p class="disclaimer">{{.Footer}}</p>
+</header>
+<main>
+{{range .Sections}}{{template "section" .}}{{end}}
+</main>
+<footer class="report-footer"><p>{{.Footer}} Generated {{rfc3339 .Generated}}.</p></footer>
+</body>
+</html>
+{{define "section"}}<section class="target">
+<h2><bdi>{{.Heading}}</bdi></h2>
+<dl class="facts">
+<dt>Input</dt><dd><bdi class="mono">{{.Source}}</bdi></dd>
+<dt>Kind</dt><dd>{{.Kind}}</dd>
+{{if eq .Kind "TLS endpoint"}}<dt>Host</dt><dd><bdi class="mono">{{host .Host}}</bdi></dd>
+{{with .Port}}<dt>Port</dt><dd>{{.}}</dd>{{end}}
+{{if .SNI.ASCII}}<dt>SNI</dt><dd><bdi class="mono">{{host .SNI}}</bdi></dd>{{end}}
+{{with .StartTLS}}<dt>STARTTLS</dt><dd>{{.}}</dd>{{end}}
+<dt>Address</dt><dd><bdi class="mono">{{.Address}}</bdi></dd>{{end}}
+{{with .Subject}}<dt>Certificate subject</dt><dd><bdi>{{.}}</bdi></dd>{{end}}
+</dl>
+{{with .Error}}<p class="error" role="alert">Not graded: {{template "text" .}}</p>{{end}}
+{{if .Graded}}<section><h3>Grade</h3>
+<div class="grade-block"><div class="badge {{gradeToken .Grade}}"><span class="badge-label">Grade</span><span class="badge-letter">{{.Grade}}</span></div>
+<dl class="facts">
+<dt>Score</dt><dd>{{.Score}} (Table 1 grade {{.ScoreGrade}})</dd>
+<dt>Kind</dt><dd>{{.GradeKind}}</dd>
+{{with .IfTrusted}}<dt>If trusted</dt><dd>{{.}}</dd>{{end}}
+{{with .Baseline}}<dt>{{.Label}}</dt><dd>{{.Grade}} (score {{.Score}}). {{.Caveat}}</dd>{{end}}
+</dl></div>{{with .Summary}}
+<p>{{template "text" .}}</p>{{end}}</section>
+<section><h3>Category scores</h3>
+<table><thead><tr><th scope="col">Category</th><th scope="col">Score</th><th scope="col">Weight</th><th scope="col">Method</th></tr></thead>
+<tbody>{{range .Categories}}<tr><td>{{.Name}}</td><td>{{.Score}}</td><td>{{.Weight}}%</td><td>{{.Method}}</td></tr>{{end}}</tbody></table></section>
+<section><h3>Caps and the A+ rule</h3>
+{{if .Rules}}{{$rr := rulesRemedies .Rules}}<table><thead><tr><th scope="col">Rule</th><th scope="col">Effect</th><th scope="col">Reason</th><th scope="col">Evidence</th>{{if $rr}}<th scope="col">What to do</th>{{end}}<th scope="col">Source</th></tr></thead>
+<tbody>{{range .Rules}}<tr><td>{{.ID}}</td><td>{{.Effect}}</td><td>{{template "text" .Reason}}</td><td>{{template "text" .Evidence}}</td>{{if $rr}}<td>{{template "text" .Remedy}}</td>{{end}}<td>{{template "sources" .}}</td></tr>{{end}}</tbody></table>{{else}}<p>No cap applied.</p>{{end}}
+{{with .APlus}}<p>A+: {{.}}</p>{{end}}</section>
+<section><h3>Advisory checklist</h3>
+<table><thead><tr><th scope="col">Action</th><th scope="col">Title</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead>
+<tbody>{{range .Checklist}}<tr><td>{{.Action}}</td><td>{{.Title}}</td><td><span class="chip {{statusToken .StatusID}}">{{.Status}}</span></td><td>{{range $i, $e := .Evidence}}{{if $i}}; {{end}}{{template "text" $e}}{{end}}{{if not (or .Affected .Path)}}{{with .POAM}}<br>Plan of action: {{template "text" .}}{{end}}{{end}}</td></tr>{{end}}</tbody></table></section>
+{{range .Checklist}}{{if or .Affected .Path}}<section><h3>Mitigation plan</h3>
+{{with .Affected}}<h4>Affected algorithms</h4><ul>{{range .}}<li>{{template "text" .}}</li>{{end}}</ul>{{end}}
+{{with .Path}}<h4>Proposed path</h4><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .Interim}}<p><strong>Interim option:</strong> {{.}}</p>{{end}}</section>{{end}}{{end}}
+<section><h3>Findings</h3>
+{{template "findings" .Findings}}
+{{if .FindingsTruncated}}<p>Truncated: {{.FindingsTruncated}} more findings; see the JSON report.</p>{{end}}
+{{if .Deadlines}}<h3>Deadlines that apply</h3>
+<table><thead><tr><th scope="col">Date</th><th scope="col">Authority</th><th scope="col">Deadline</th><th scope="col">When</th><th scope="col">Note</th></tr></thead>
+<tbody>{{range .Deadlines}}<tr><td>{{.Date}}</td><td>{{.Authority}}</td><td>{{.Title}}</td><td>{{.When}}</td><td>{{.Note}}</td></tr>{{end}}</tbody></table>{{end}}
+</section>{{end}}
+{{if or .Chain .Trust .AlsoServed}}<section><h3>Certificate chain</h3>
+{{with .ChainKind}}<p>Graded chain: {{.}}.</p>{{end}}
+{{with .Trust}}{{template "trust" .}}{{end}}
+<p>Revocation: {{template "text" .Revocation}}</p>
+{{with .Chain}}{{template "certs" .}}{{end}}
+{{with .OtherCerts}}<p>Other certificates in the input, not in the chain:</p>{{template "certs" .}}{{end}}
+{{range .AlsoServed}}{{if .SameAs}}<p>Also served ({{.Kind}}): the same chain as {{.SameAs}}.</p>{{else}}<h4>Also served ({{.Kind}}), not graded</h4>
+{{with .Trust}}{{template "trust" .}}{{end}}
+{{template "certs" .Chain}}
+{{with .Findings}}{{template "findings" .}}{{end}}{{end}}{{end}}
+</section>{{end}}
+{{with .Inventory}}<section><h3>TLS scan inventory</h3><ul>{{range .}}<li>{{template "text" .}}</li>{{end}}</ul></section>{{end}}
+{{range .Warnings}}<p class="warning" role="note"><strong>Warning:</strong> {{template "text" .}}</p>{{end}}
+{{range .Notes}}<p class="note">Note: {{template "text" .}}</p>{{end}}
+</section>{{end}}
+{{define "findings"}}{{$fr := findingsRemedies .}}<table><thead><tr><th scope="col">Action</th><th scope="col">Category</th><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Detail</th>{{if $fr}}<th scope="col">What to do</th>{{end}}<th scope="col">Source</th><th scope="col">Deadline</th></tr></thead>
+<tbody>{{range .}}<tr><td>{{if .Action}}{{.Action}}{{end}}</td><td>{{.Category}}</td><td>{{template "text" .Item}}</td><td><span class="chip {{statusToken .StatusID}}">{{.Status}}</span></td><td>{{template "text" .Detail}}</td>{{if $fr}}<td>{{template "text" .Remedy}}</td>{{end}}<td>{{template "sources" .}}</td><td>{{.Deadline}}</td></tr>{{end}}</tbody></table>{{end}}
+{{/* "sources" is a row's sources, and the remedy's other sources only when it cites more. */}}{{define "sources"}}{{.Sources}}{{with .AlsoDrawsOn}}{{if $.Sources}}. {{end}}What to do also draws on: {{.}}{{end}}{{end}}
+{{define "trust"}}<p>Trust: {{.Status}}.{{with .Anchor}} Anchor: {{template "text" .}}.{{end}}{{with .Detail}} {{template "text" .}}{{end}}</p>
+{{if .Hostname.ASCII}}<p>Host name <bdi class="mono">{{host .Hostname}}</bdi> {{if .Mismatch}}does not match{{else}}matches{{end}} the certificate.</p>{{end}}{{end}}
+{{define "certs"}}<table><thead><tr><th scope="col">#</th><th scope="col">Position</th><th scope="col">Subject</th><th scope="col">Issuer</th><th scope="col">Key</th><th scope="col">Signature</th><th scope="col">Valid from</th><th scope="col">Valid to</th><th scope="col">SANs</th><th scope="col">SHA-256</th></tr></thead>
+<tbody>{{range $i, $c := .}}<tr><td>{{$i}}</td><td>{{$c.Position}}</td><td><bdi>{{$c.Subject}}</bdi></td><td><bdi>{{$c.Issuer}}</bdi></td><td>{{$c.Key}}</td><td>{{$c.Signature}}</td><td>{{$c.NotBefore}}</td><td>{{$c.NotAfter}}</td><td>{{range $j, $s := $c.SANs}}{{if $j}}, {{end}}<bdi class="mono">{{host $s}}</bdi>{{end}}{{if $c.MoreSANs}} and {{$c.MoreSANs}} more{{end}}</td><td class="mono">{{$c.SHA256}}</td></tr>{{end}}</tbody></table>{{end}}
+{{/* "text" prints a sentence of our own words: the untrusted values it quotes are in <bdi>. */}}{{define "text"}}{{range .}}{{if .Untrusted}}<bdi>{{.S}}</bdi>{{else}}{{.S}}{{end}}{{end}}{{end}}

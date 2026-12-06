@@ -1,0 +1,62 @@
+# QuantumSSL comparison report
+
+> Advisory output, not a compliance certification.
+
+| | Before | After |
+|---|---|---|
+| Target | `CN=p384.quantumssl.test,O=QuantumSSL test fixtures` | `CN=p384.quantumssl.test,O=QuantumSSL test fixtures` |
+| Profile | CNSA 2.0 | CNSA 2.0 |
+| Assessed as of | 2026-12-04T12:00:00Z | 2026-12-05T12:00:00Z |
+| Grade | **B** | **A** |
+| Score | 75 | 92 |
+| Leaf certificate SHA-256 | 59e5fea73652dc183976b1edce496cd391f5e29092c278e5b8f1f256ac8a5759 | 59e5fea73652dc183976b1edce496cd391f5e29092c278e5b8f1f256ac8a5759 |
+
+Grade: B → A. Score change: +17. Leaf certificate unchanged.
+
+## Category scores
+
+| Category | Before | After | Change |
+|---|---|---|---|
+| Protocol | 100 | 100 | 0 |
+| Key exchange | 60 | 100 | +40 |
+| Authentication | 60 | 60 | 0 |
+| Cipher | 80 | 100 | +20 |
+
+## Caps added
+
+None.
+
+## Caps removed
+
+| Rule | Effect | Reason | Source |
+|---|---|---|---|
+| R7 | Cap at A- | PQC accepted, but classical-only groups also accepted | QuantumSSL rating guide §4; NSA PP-26-4956 §5 |
+| R8 | Cap at A- | PQC accepted, but only groups scoring below 90 in this profile | QuantumSSL rating guide §4; NSA PP-26-4956 §2; NSA PP-26-4956 Appendix Table I |
+
+## Findings fixed
+
+| Category | Item | Before | After | Detail |
+|---|---|---|---|---|
+| Key exchange | X25519MLKEM768 | Post-quantum, not in profile | absent |  |
+| Key exchange | x25519 | Weak | absent |  |
+| Cipher | AES-128-GCM | Weak | absent |  |
+
+## Findings new
+
+None.
+
+## Findings changed
+
+None.
+
+## Findings unchanged
+
+| Category | Item | Before | After | Detail |
+|---|---|---|---|---|
+| Leaf key | ECDSA P-384 (`CN=p384.quantumssl.test,O=QuantumSSL test fixtures`) | Interim | Interim | CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). |
+| Intermediate key | ECDSA P-384 | Interim | Interim | CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). |
+| Root key | ECDSA P-384 (`CN=QuantumSSL test root p384,O=QuantumSSL test fixtures`) | Interim | Interim | From 2027 no new NSS product should have a burned-in root of trust that relies on a non-quantum-resistant primitive (CNSA 2.0 FAQ p.24). CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). |
+
+---
+
+Advisory output, not a compliance certification. Generated 2026-12-05T09:30:00Z.

@@ -1,0 +1,28 @@
+{{/* The site header (plan 3c §4, §6.1): skip link, the logo (G45: petrol mark beside the ink
+wordmark, two masks of the unchanged masters), the main navigation (G50) and the account
+navigation, or on TLS result pages the compact "Scan another host" form (mockup
+tls-result.dc.html). The argument is the page data. */}}{{define "header"}}<a class="skip" href="#main">Skip to content</a>
+{{if .AuthNone}}<div class="frame site-banner"><div class="notice notice-error" role="alert"><p>Authentication is disabled: every visitor can do everything.</p></div></div>{{end}}
+<header class="site-header">
+<div class="frame site-header-inner">
+<a class="brand" href="/"><span class="brand-logo" aria-hidden="true"><span class="logo-mark"></span><span class="logo-word"></span></span><span class="visually-hidden">QuantumSSL home</span></a>
+{{if .ScanBox}}<form class="header-scan" method="post" action="/scans" role="search" aria-label="Scan another host">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<label for="header-host" class="visually-hidden">Host name</label>
+<input id="header-host" name="host" class="mono" required maxlength="253" autocomplete="off" spellcheck="false" placeholder="Scan another host">
+{{template "challenge" .}}
+<button type="submit" class="btn-secondary">Scan</button>
+</form>{{else}}<nav class="site-nav" aria-label="Main">
+<a href="/#scan"{{if eq .Nav "scan"}} aria-current="page"{{end}}>Scan a host</a>
+<a href="/#cert"{{if eq .Nav "cert"}} aria-current="page"{{end}}>Grade a certificate</a>
+<a href="/#deadlines">Deadlines</a>
+{{if not .Public}}<a href="/history"{{if eq .Nav "history"}} aria-current="page"{{end}}>History</a>{{end}}
+</nav>{{end}}
+{{if or .LoggedIn .ShowLogin}}<nav class="account-nav" aria-label="Account">
+{{if .LoggedIn}}<span class="who">{{.Actor}}</span>
+<a href="/admin">Administration</a>
+<form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit">Log out</button></form>
+{{else}}<a href="/login">Log in</a>{{end}}
+</nav>{{end}}
+</div>
+</header>{{end}}

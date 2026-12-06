@@ -1,0 +1,212 @@
+// Command notices writes THIRD_PARTY_NOTICES.md: the licence texts of everything compiled into or
+// embedded in the quantumssl binary, for all six release targets (docs/plans/phase-4.md §7).
+//
+//	go run -C tools ./notices -root "$PWD"          # write the file
+//	go run -C tools ./notices -root "$PWD" -check   # fail if it is out of date
+//
+// The Go modules come from `go list -deps`, so test-only and lint modules are not listed. Every
+// module needs an entry in notices.json with approved licences: a new dependency fails the check
+// until someone has looked at its licence. Files vendored in the repository are listed there too.
+package main
+
+import (
+	"bytes"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+//go:embed notices.json
+var configJSON []byte
+
+const outName = "THIRD_PARTY_NOTICES.md"
+
+var (
+	targets   = []string{"darwin/amd64", "darwin/arm64", "linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"}
+	licenceRE = regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice|patents)([-._].*)?$`)
+)
+
+type config struct {
+	Approved []string            `json:"approved"`
+	Modules  map[string][]string `json:"modules"`
+	Vendored []vendored          `json:"vendored"`
+}
+
+type vendored struct {
+	Name     string   `json:"name"`
+	Version  string   `json:"version"`
+	Source   string   `json:"source"`
+	Licenses []string `json:"licenses"`
+	Files    []string `json:"files"`
+}
+
+type module struct{ path, version, dir string }
+
+func main() {
+	root := flag.String("root", "", "repository root")
+	check := flag.Bool("check", false, "compare with the file instead of writing it")
+	flag.Parse()
+	if err := run(*root, *check); err != nil {
+		fmt.Fprintln(os.Stderr, "notices:", err)
+		os.Exit(1)
+	}
+}
+
+func run(root string, check bool) error {
+	if root == "" {
+		return errors.New("-root is required")
+	}
+	var c config
+	d := json.NewDecoder(bytes.NewReader(configJSON))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&c); err != nil {
+		return fmt.Errorf("notices.json: %w", err)
+	}
+	mods, err := modules(root)
+	if err != nil {
+		return err
+	}
+	if err := verify(c, mods); err != nil {
+		return err
+	}
+	out, err := render(root, c, mods)
+	if err != nil {
+		return err
+	}
+	file := filepath.Join(root, outName)
+	if !check {
+		return os.WriteFile(file, out, 0o644) // #nosec G306 -- a public text file
+	}
+	have, err := os.ReadFile(file) // #nosec G304 -- the notices file under this tool's own -root argument
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(have, out) {
+		return errors.New(outName + " is out of date: run make notices and review the diff")
+	}
+	return nil
+}
+
+// modules are the modules compiled into the binary for any release target, by path.
+func modules(root string) ([]module, error) {
+	seen := map[string]module{}
+	for _, t := range targets {
+		goos, arch, _ := strings.Cut(t, "/")
+		cmd := exec.Command("go", "list", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Version}}\t{{.Dir}}{{end}}{{end}}", "./cmd/quantumssl")
+		cmd.Dir, cmd.Stderr = root, os.Stderr
+		cmd.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+arch, "CGO_ENABLED=0", "GOFLAGS=-buildvcs=false", "GOWORK=off")
+		b, err := cmd.Output()
+		if err != nil {
+			return nil, fmt.Errorf("go list for %s: %w", t, err)
+		}
+		for line := range strings.Lines(string(b)) {
+			f := strings.Split(strings.TrimSpace(line), "\t")
+			if len(f) == 3 {
+				seen[f[0]] = module{f[0], f[1], f[2]}
+			}
+		}
+	}
+	out := make([]module, 0, len(seen))
+	for _, m := range seen {
+		out = append(out, m)
+	}
+	slices.SortFunc(out, func(a, b module) int { return strings.Compare(a.path, b.path) })
+	return out, nil
+}
+
+// verify checks notices.json against the modules: every module listed, none stale, every licence
+// approved.
+func verify(c config, mods []module) error {
+	var errs []error
+	approve := func(name string, ids []string) {
+		if len(ids) == 0 {
+			errs = append(errs, fmt.Errorf("%s: no licence given in notices.json", name))
+		}
+		for _, id := range ids {
+			if !slices.Contains(c.Approved, id) {
+				errs = append(errs, fmt.Errorf("%s: licence %s is not approved", name, id))
+			}
+		}
+	}
+	compiled := map[string]bool{}
+	for _, m := range mods {
+		compiled[m.path] = true
+		approve(m.path, c.Modules[m.path])
+	}
+	for path := range c.Modules {
+		if !compiled[path] {
+			errs = append(errs, fmt.Errorf("%s: in notices.json but not compiled into the binary", path))
+		}
+	}
+	for _, v := range c.Vendored {
+		approve(v.Name, v.Licenses)
+		if len(v.Files) == 0 {
+			errs = append(errs, fmt.Errorf("%s: no licence file given in notices.json", v.Name))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func render(root string, c config, mods []module) ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteString("# Third-party notices\n\nQuantumSSL contains the software and data below. Generated by `make notices`; do not edit.\n\n## Contents\n\n")
+	for _, v := range c.Vendored {
+		fmt.Fprintf(&b, "- %s, %s: %s\n", v.Name, v.Version, strings.Join(v.Licenses, ", "))
+	}
+	for _, m := range mods {
+		fmt.Fprintf(&b, "- %s %s: %s\n", m.path, m.version, strings.Join(c.Modules[m.path], ", "))
+	}
+	for _, v := range c.Vendored {
+		fmt.Fprintf(&b, "\n## %s\n\nVersion: %s  \nSource: %s  \nLicence: %s\n", v.Name, v.Version, v.Source, strings.Join(v.Licenses, ", "))
+		for _, f := range v.Files {
+			if err := appendFile(&b, filepath.Join(root, filepath.FromSlash(f))); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, m := range mods {
+		fmt.Fprintf(&b, "\n## %s\n\nVersion: %s  \nSource: https://pkg.go.dev/%s@%s  \nLicence: %s\n", m.path, m.version, m.path, m.version, strings.Join(c.Modules[m.path], ", "))
+		entries, err := os.ReadDir(m.dir)
+		if err != nil {
+			return nil, err
+		}
+		n := 0
+		for _, e := range entries { // sorted by name
+			if e.Type().IsRegular() && licenceRE.MatchString(e.Name()) {
+				if err := appendFile(&b, filepath.Join(m.dir, e.Name())); err != nil {
+					return nil, err
+				}
+				n++
+			}
+		}
+		if n == 0 {
+			return nil, fmt.Errorf("%s: no licence file in the module", m.path)
+		}
+	}
+	return b.Bytes(), nil
+}
+
+// appendFile adds a licence file as an indented block, so nothing in it is read as Markdown.
+func appendFile(b *bytes.Buffer, file string) error {
+	text, err := os.ReadFile(file) // #nosec G304 -- licence files of pinned modules and of this repository
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(b, "\n### %s\n\n", filepath.Base(file))
+	s := strings.ReplaceAll(string(text), "\r\n", "\n")
+	for line := range strings.Lines(strings.Trim(s, "\n")) {
+		if line = strings.TrimRight(line, " \t\n\f"); line != "" {
+			b.WriteString("    " + line)
+		}
+		b.WriteString("\n")
+	}
+	return nil
+}

@@ -1,0 +1,111 @@
+{{/* The result body (plan 3c §5.2 and §5.3, mockups tls-result.dc.html and cert-result.dc.html),
+from the report model (report.Section, plan 3b §15): statuses, categories and protocols as words,
+untrusted values (subjects, issuers, SANs, URLs, host names) through the untrusted-text rules and
+in <bdi>, and in our sentences only the values they quote in <bdi>. The argument is a
+resultView. */}}{{define "result"}}{{$s := .Sec}}
+{{with $s.Error}}{{template "noticeopen" (notice "error" "alert")}}<p>This endpoint was not graded: {{template "text" .}}</p>{{template "noticeclose"}}{{end}}
+{{if $s.Graded}}
+<section class="card" aria-label="Grade">
+<div class="grade-row">
+{{template "badge" $s.Grade}}
+<div class="stack-tight grade-body">
+{{with $s.Summary}}<p class="measure">{{template "text" .}}</p>{{end}}
+{{if .Certificate}}<p class="measure">This is a certificate-only grade. Key exchange, protocol versions and ciphers are not part of it, so the server could still grade lower.</p>{{end}}
+<dl class="facts">
+<div><dt>Score</dt><dd>{{$s.Score}} of 100</dd></div>
+<div><dt>Without caps</dt><dd>{{$s.ScoreGrade}}</dd></div>
+{{with $s.IfTrusted}}<div><dt>If trusted</dt><dd>{{.}}</dd></div>{{end}}
+{{with $s.Baseline}}<div><dt>{{.Label}}</dt><dd>{{.Grade}} (score {{.Score}})</dd></div>{{end}}
+</dl>
+{{with $s.Baseline}}{{with .Caveat}}<p class="meta measure">{{.}}</p>{{end}}{{end}}
+{{if and .Certificate .ScanHost}}<div><a class="btn btn-primary" href="/?host={{.ScanHost}}#scan">Scan {{.ScanHost}}:443</a></div>{{end}}
+</div>
+</div>
+</section>
+{{end}}
+{{with .Chrome}}{{template "noticeopen" (notice "warning" "alert" "Chrome warning")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
+{{range .Alerts}}{{template "noticeopen" (notice "warning" "alert")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
+{{range .Callouts}}{{template "noticeopen" (notice "info" "note" "Note")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
+{{if .Certificate}}
+<div class="cols">
+<div class="col-wide">{{template "chaincard" .}}</div>
+{{if $s.Checklist}}<div class="col-narrow">{{template "checklistcard" .}}</div>{{end}}
+</div>
+{{if $s.Graded}}{{template "scorecard" .}}{{end}}
+{{if .Act}}{{template "findingscard" .}}{{template "mitigationcard" .}}{{end}}
+{{if and $s.Graded (not .Act)}}<section class="card" aria-labelledby="h-next">
+<h2 id="h-next">Nothing to act on in this chain</h2>
+<p class="measure">Next, check that the server negotiates post-quantum key exchange and TLS 1.3. {{if .ScanHost}}A scan of <span class="mono">{{.ScanHost}}:443</span> grades both.{{else}}A scan of the server grades both.{{end}}</p>
+</section>{{end}}
+{{else}}
+{{if $s.Graded}}<div class="cols">
+<div class="col-wide">{{template "scorecard" .}}</div>
+<div class="col-narrow">{{template "checklistcard" .}}</div>
+</div>{{end}}
+{{if $s.Findings}}{{template "findingscard" .}}{{end}}
+{{template "mitigationcard" .}}
+{{if or $s.Chain $s.Inventory}}<div class="cols">
+{{if or $s.Chain $s.Trust $s.AlsoServed}}<div class="col-wide">{{template "chaincard" .}}</div>{{end}}
+{{with $s.Inventory}}<section class="card col-narrow" aria-labelledby="h-tls"><h2 id="h-tls">What the server offers</h2>
+<ul class="lines">{{range .}}<li>{{template "text" .}}</li>{{end}}</ul></section>{{end}}
+</div>{{end}}
+{{end}}
+{{with $s.Deadlines}}<section class="card" aria-labelledby="h-dl"><h2 id="h-dl">Deadlines that apply</h2>
+<ul class="lines">{{range .}}<li><strong>{{.Date}}</strong>: {{.Title}}<br><span class="meta">{{.Authority}}, {{.When}}{{with .Note}}. {{.}}{{end}}</span></li>{{end}}</ul></section>{{end}}
+{{with .OtherNotes}}<section class="card" aria-labelledby="h-notes"><h2 id="h-notes">Notes</h2><ul class="lines">{{range .}}<li>{{template "text" .}}</li>{{end}}</ul></section>{{end}}
+{{end}}
+
+{{define "scorecard"}}{{$s := .Sec}}<section class="card" aria-labelledby="h-cat">
+<h2 id="h-cat">How the score adds up</h2>
+<ul class="plain-list score-rows">{{range .Categories}}<li><span>{{.Name}}</span><meter min="0" max="100" value="{{.Value}}" aria-hidden="true">{{.Points}}</meter><span class="mono">{{.Points}} <span class="meta">&#215; {{.Weight}}%</span></span>{{with .Method}}<span class="meta score-method">{{.}}</span>{{end}}</li>{{end}}</ul>
+<h3>What lowered the grade</h3>
+<ul class="rows caps-list">{{range $s.Rules}}<li><span class="mono-strong rule-id">{{.ID}}</span><span class="rule-text">{{.Effect}}: {{template "text" .Reason}}{{with .Evidence}} ({{template "text" .}}){{end}}.{{with .Sources}} <span class="meta">Source: {{.}}.</span>{{end}}{{if .Remedy}}<br><strong>What to do:</strong> {{template "text" .Remedy}}{{with .AlsoDrawsOn}} <span class="meta">What to do also draws on: {{.}}.</span>{{end}}{{end}}</span></li>{{else}}<li>No cap applied.</li>{{end}}{{with $s.APlus}}<li><span class="mono-strong rule-id">A+</span><span class="rule-text">{{.}}</span></li>{{end}}</ul>
+</section>{{end}}
+
+{{define "checklistcard"}}<section class="card" aria-labelledby="h-check">
+<h2 id="h-check">NSA advisory checklist</h2>
+<p class="meta">The six actions in PP-26-4956, as far as one {{if .Certificate}}certificate check{{else}}scan{{end}} can tell.</p>
+<ol class="rows checklist">{{range .Sec.Checklist}}<li><span class="checklist-status">{{template "chip" (chipOf .StatusID .Status)}}</span><span class="checklist-title">{{.Action}}. {{.Title}}</span></li>{{end}}</ol>
+</section>{{end}}
+
+{{define "findingscard"}}{{$s := .Sec}}<section class="card" aria-labelledby="h-find">
+<div class="split"><h2 id="h-find">{{if $s.HasRemedies}}What to fix{{else}}Findings{{end}}</h2><p class="meta">{{len .Act}} to act on, {{len .Passing}} passing</p></div>
+{{if .Act}}<ol class="plain-list finding-list" aria-label="Findings to act on">{{range .Act}}{{template "findingrow" .}}{{end}}</ol>{{else}}<p>Nothing to act on.</p>{{end}}
+{{with .Passing}}<details class="disclosure"><summary>Show passing items ({{len .}})</summary>
+<ol class="plain-list finding-list" aria-label="Passing items">{{range .}}{{template "findingrow" .}}{{end}}</ol></details>{{end}}
+{{with $s.FindingsTruncated}}<p class="meta">Truncated: {{.}} more findings; see the JSON report.</p>{{end}}
+</section>{{end}}
+
+{{/* One finding as stacked lines (owner's first-look review): status, finding and deadline;
+the detail; what to do (Phase 3d); then category, advisory action and sources in small text. */}}{{define "findingrow"}}<li class="finding">
+<div class="finding-head">{{template "chip" (chipOf .StatusID .Status)}}<span class="finding-item">{{template "text" .Item}}</span>{{with .Deadline}}<span class="finding-deadline">{{.}}</span>{{end}}</div>
+{{with .Detail}}<p class="finding-detail">{{template "text" .}}</p>{{end}}
+{{with .Remedy}}<p class="finding-detail"><strong>What to do:</strong> {{template "text" .}}</p>{{end}}
+<p class="meta">{{.Category}}{{if .Action}}, advisory action {{.Action}}{{end}}{{with .Sources}}. Source: {{.}}{{end}}{{with .AlsoDrawsOn}}. What to do also draws on: {{.}}{{end}}</p>
+</li>{{end}}
+
+{{/* The plan of action for advisory action 6 (owner's first-look review): the affected
+algorithms and the proposed path as lists, the interim option on its own line. Results stored
+before the parts existed show the plan as one sentence. */}}{{define "mitigationcard"}}{{range .Sec.Checklist}}{{if and (eq .Action 6) (or .Affected .Path .POAM)}}<section class="card" aria-labelledby="h-plan">
+<h2 id="h-plan">Mitigation plan</h2>
+{{if or .Affected .Path}}{{with .Affected}}<h3>Affected algorithms</h3>
+<ul class="lines">{{range .}}<li>{{template "text" .}}</li>{{end}}</ul>{{end}}
+{{with .Path}}<h3>Proposed path</h3>
+<ul class="lines">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .Interim}}<p><strong>Interim option:</strong> {{.}}</p>{{end}}{{else}}<p>{{template "text" .POAM}}</p>{{end}}
+</section>{{end}}{{end}}{{end}}
+
+{{define "chaincard"}}{{$s := .Sec}}<section class="card" aria-labelledby="h-chain">
+<h2 id="h-chain">Certificate chain{{with $s.ChainKind}} <span class="meta">(graded: {{.}})</span>{{end}}</h2>
+{{with $s.Chain}}<ol class="plain-list stack-tight">{{range .}}<li class="chain-cert"><span class="meta">{{.Position}}</span><bdi class="mono-strong wrap-anywhere">{{.Subject}}</bdi><span class="meta">{{.Key}} key, signed with {{.Signature}}. Valid {{.NotBefore}} to {{.NotAfter}}.</span><span class="meta mono hash">sha256 {{.SHA256}}</span></li>{{end}}</ol>{{end}}
+{{with $s.Trust}}<p class="meta">Trust: {{.Status}}{{with .Anchor}}, anchor {{template "text" .}}{{end}}{{with .Detail}} ({{template "text" .}}){{end}}.{{if .Hostname.ASCII}} Host name <bdi>{{.Hostname.String}}</bdi> {{if .Mismatch}}does <strong>not</strong> match{{else}}matches{{end}} the certificate.{{end}}</p>{{end}}
+<p class="meta">{{if .RevocationNotChecked}}Revocation: not checked.{{else}}Revocation: {{template "text" $s.Revocation}}{{end}}</p>
+{{range $s.OtherCerts}}<p class="meta">{{if $.Item.TLS}}Also sent by the server{{else}}Also in the upload{{end}}, not in the chain: <bdi>{{.Subject}}</bdi> ({{.Key}})</p>{{end}}
+{{range $s.AlsoServed}}<div class="stack-tight served"><h3>Also served: {{.Kind}}</h3>
+{{if .SameAs}}<p class="meta">The same chain as {{.SameAs}}.</p>{{else}}<p class="meta">Not graded. Source: {{.Source}}.{{with .Trust}} Trust: {{.Status}}{{with .Anchor}}, anchor {{template "text" .}}{{end}}.{{end}}</p>
+<ol class="plain-list stack-tight">{{range .Chain}}<li class="chain-cert"><bdi class="mono-strong wrap-anywhere">{{.Subject}}</bdi><span class="meta">{{.Key}} key, signed with {{.Signature}}.</span></li>{{end}}</ol>
+{{range .Findings}}<p>{{template "chip" (chipOf .StatusID .Status)}} {{.Category}}: {{template "text" .Item}}</p>{{end}}{{end}}
+</div>{{end}}
+</section>{{end}}
+
+{{/* "text" prints a sentence of our own words; the untrusted values it quotes are in <bdi>. */}}{{define "text"}}{{range .}}{{if .Untrusted}}<bdi>{{.S}}</bdi>{{else}}{{.S}}{{end}}{{end}}{{end}}

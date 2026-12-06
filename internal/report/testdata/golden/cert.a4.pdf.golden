@@ -1,0 +1,114 @@
+pages: 3
+--- page 1
+QuantumSSL
+QuantumSSL report
+Profile CNSA 2.0
+Tool QuantumSSL test
+Rules version 1.5.0
+Rating version 1.3.0
+Source CLI
+Assessed as of 4 December 2026, 12:00 UTC
+Generated 4 December 2026, 12:00 UTC
+Advisory output, not a compliance certification.
+CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures
+Input mldsa87.pem
+Kind Certificates
+Certificate subject CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures
+Grade
+Grade
+A+
+Score 100 (Table 1 grade A)
+Kind certificate-only grade
+Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+Category scores
+Category Score Weight Method
+Authentication 100 100% lowest of leaf key and weakest signature
+Caps and the A+ rule
+No cap applied.
+A+: Awarded.
+Advisory checklist
+Action Title Status Evidence
+1 Inventory cryptography use Pass Leaf key: 1 item
+Intermediate key: 1 item
+Signature: 2 items
+Root key: 1 item
+Trust: 1 item
+Revocation information: 1 item
+2 TLS 1.3 with an approved profile Not applicable Not applicable to a certificate upload
+3 PQC CAs and roots of trust Pass ML-DSA-87 (CN=QuantumSSL test root mldsa87,O=QuantumSSL test
+fixtures): Pass
+Advisory output, not a compliance certification. Page 1 of 3. Generated 4 December 2026, 12:00 UTC.
+--- page 2
+Action Title Status Evidence
+4 Certificates and signatures on Pass ML-DSA-87 (CN=mldsa87.quantumssl.test,O=QuantumSSL test
+approved algorithms fixtures): Pass
+ML-DSA-87: Pass
+ML-DSA-87 on CN=mldsa87.quantumssl.test,O=QuantumSSL test
+fixtures: Pass
+ML-DSA-87 on CN=QuantumSSL test intermediate
+mldsa87,O=QuantumSSL test fixtures: Pass
+certificate chain: Pass
+revocation information: Pass
+5 PQC enabled, no non-PQC defaults Not applicable Not applicable to a certificate upload
+left on
+6 Mitigation needed Pass No mitigation needed
+Findings
+Action Category Item Status Detail Source Deadline
+4 Leaf key ML-DSA-87 Pass NSA PP-26-4956
+(CN=mldsa87.quantum Appendix Table I;
+ssl.test,O=QuantumSSL draft-becker-cnsa2-
+test fixtures) tls-profile-06
+4 Intermediate ML-DSA-87 Pass NSA PP-26-4956
+key Appendix Table I;
+draft-becker-cnsa2-
+tls-profile-06
+4 Signature ML-DSA-87 on Pass NSA PP-26-4956
+CN=mldsa87.quantums Appendix Table I;
+sl.test,O=QuantumSSL draft-becker-cnsa2-
+test fixtures tls-profile-06
+4 Signature ML-DSA-87 on Pass NSA PP-26-4956
+CN=QuantumSSL test Appendix Table I;
+intermediate draft-becker-cnsa2-
+mldsa87,O=QuantumS tls-profile-06
+SL test fixtures
+3 Root key ML-DSA-87 Pass NSA PP-26-4956
+(CN=QuantumSSL test Appendix Table I;
+root draft-becker-cnsa2-
+mldsa87,O=QuantumS tls-profile-06; NSA
+SL test fixtures) PP-26-4956 §3 and
+footnote 3
+4 Trust certificate chain Pass Chain validates to QuantumSSL rating
+CN=QuantumSSL test root guide §2.1
+mldsa87,O=QuantumSSL
+test fixtures (test roots)
+4 Revocation revocation information Pass Leaf certificate carries a CRL draft-becker-cnsa2-
+information distribution point or OCSP tls-profile-06
+URL
+Certificate chain
+Trust: Trusted. Anchor: CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures (test roots).
+Revocation: Not checked.
+Certificate 0 (leaf)
+Subject CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures
+Issuer CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures
+Key ML-DSA-87
+Signature ML-DSA-87
+Valid 2026-01-01 to 2036-01-01
+SANs mldsa87.quantumssl.test
+SHA-256 4516d60895babbcccccb6d5ea9e8c1b2464a5e7c0182558618cb8966bdf613fa
+Certificate 1 (intermediate)
+Subject CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures
+Issuer CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures
+Advisory output, not a compliance certification. Page 2 of 3. Generated 4 December 2026, 12:00 UTC.
+--- page 3
+Key ML-DSA-87
+Signature ML-DSA-87
+Valid 2026-01-01 to 2036-01-01
+SHA-256 04b60544fe54280c31b12696468dd4836a8bfe584c24caf3a641aeb29b35a4d2
+Certificate 2 (root)
+Subject CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures
+Issuer CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures
+Key ML-DSA-87
+Signature ML-DSA-87
+Valid 2026-01-01 to 2036-01-01
+SHA-256 ae1e89574559226c2c4ccd5a0e59cb0158a14b03a2544f810881c279d692ea66
+Advisory output, not a compliance certification. Page 3 of 3. Generated 4 December 2026, 12:00 UTC.

@@ -1,0 +1,106 @@
+# QuantumSSL report
+
+| | |
+|---|---|
+| Profile | CNSA 2.0 |
+| Tool | QuantumSSL test |
+| Rules version | 1.5.0 |
+| Rating version | 1.3.0 |
+| Source | CLI |
+| Generated | 2026-12-04T12:00:00Z |
+
+Assessed as of 2026-12-04T12:00:00Z.
+
+> Advisory output, not a compliance certification.
+
+## `CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag`
+
+| | |
+|---|---|
+| Input | `unicode.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **T** | 60 | C | C | certificate-only grade |
+
+Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 60 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+| Rule | Effect | Reason | Evidence | What to do | Source |
+|---|---|---|---|---|---|
+| CI-UNTRUSTED | Inspection: T | Self-signed leaf, unknown CA, or other chain validation error | unknown CA: root `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` is not a trust anchor | Serve a chain that ends at a trusted root: for a private CA, add its root as a trust anchor. | QuantumSSL rating guide §2.1; SSL Labs rating guide, Certificate Inspection |
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Pass | Leaf key: 1 item; Intermediate key: 1 item; Signature: 2 items; Root key: 1 item; Trust: 1 item; Revocation information: 1 item |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Interim | ECDSA P-384 (`CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL`): Interim |
+| 4 | Certificates and signatures on approved algorithms | Weak | ECDSA P-384 (`CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag`): Interim; ECDSA P-384: Interim; ecdsa-with-SHA384 on `CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag`: Pass; ecdsa-with-SHA384 on `CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …`: Pass; certificate chain: Weak; revocation information: Weak |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Weak | Mitigation needed: yes |
+
+#### Mitigation plan
+
+Affected algorithms:
+
+- ECDSA P-384 (`CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag`) (Interim)
+- ECDSA P-384 (Interim)
+- ECDSA P-384 (`CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL`) (Interim)
+- certificate chain (Weak)
+- revocation information (Weak)
+
+Proposed path:
+
+- Reissue certificates from a post-quantum CA (ML-DSA-87)
+
+Interim option: CNSA 1.0 (P-384, RSA &gt;= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+
+### Findings
+
+| Action | Category | Item | Status | Detail | What to do | Source | Deadline |
+|---|---|---|---|---|---|---|---|
+| 4 | Leaf key | ECDSA P-384 (`CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag`) | Interim | CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). | Plan to reissue the certificate with ML-DSA-87 when your CA offers it. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 §3 and footnote 3; NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Intermediate key | ECDSA P-384 | Interim | CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). | Plan to move to a CA that signs with ML-DSA-87. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 §3 and footnote 3; NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Signature | ecdsa-with-SHA384 on `CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag` | Pass |  |  | NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0) |  |
+| 4 | Signature | ecdsa-with-SHA384 on `CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …` | Pass |  |  | NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0) |  |
+| 3 | Root key | ECDSA P-384 (`CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL`) | Interim | From 2027 no new NSS product should have a burned-in root of trust that relies on a non-quantum-resistant primitive (CNSA 2.0 FAQ p.24). CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). | Plan an ML-DSA-87 root of trust. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026); NSA PP-26-4956 §3 and footnote 3. What to do also draws on: NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I | 2027 (CNSSP 15, in 28 days) |
+| 4 | Trust | certificate chain | Weak | Chain does not validate: unknown CA: root `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` is not a trust anchor | Serve a chain that ends at a trusted root: for a private CA, add its root as a trust anchor. | QuantumSSL rating guide §2.1 |  |
+| 4 | Revocation information | revocation information | Weak | Leaf certificate has no CRL distribution point and no OCSP URL (CNSA 2.0 TLS profile §11); reported only, not a cap for certificate uploads (QuantumSSL rating guide §5) | Get a certificate that names an OCSP responder or a CRL distribution point: the CNSA 2.0 TLS profile requires revocation information. | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Deadlines that apply
+
+| Date | Authority | Deadline | When | Note |
+|---|---|---|---|---|
+| 1 January 2027 | CNSSP 15 | CNSA 2.0 required in all new NSS acquisitions; new deployments expected to comply | in 28 days |  |
+| 2027 | CNSSP 15 | No new NSS product should have a burned-in root of trust relying on a non-quantum-resistant primitive | in 28 days |  |
+| 31 December 2030 | CNSSP 15 | NSS equipment and services that cannot support CNSA 2.0 must be phased out (unless granted an exception) | in 4 years |  |
+| 31 December 2031 | CNSSP 15 | CNSA 2.0 algorithms mandated for full quantum resistance in NSS | in 5 years |  |
+
+### Certificate chain
+
+Trust: Not trusted. unknown CA: root `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` is not a trust anchor
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag` | `CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …` | ECDSA P-384 | ecdsa-with-SHA384 | 2026-01-01 | 2036-01-01 | `unicode.quantumssl.test`, `xn--e1afmkfd.example (пример.example)` | e33da2bae59777fd59452f6d4b2bcf7557059d412bdb59d0a46dfe620539be2f |
+| 1 | intermediate | `CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long …` | `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` | ECDSA P-384 | ecdsa-with-SHA384 | 2026-01-01 | 2036-01-01 |  | 922cb224e616b4f7fa47359b94573c5f66b001554fbd9f9ddd106a88aceb91b3 |
+| 2 | root | `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` | `CN=רשות אישורים לבדיקה,O=בדיקות QuantumSSL` | ECDSA P-384 | ecdsa-with-SHA384 | 2026-01-01 | 2036-01-01 |  | c9578c18e3b17adb9a389fa29ff1de9d7d0e2d606e06b3bbef84f52c131f1c43 |
+
+---
+
+Advisory output, not a compliance certification. Generated 2026-12-04T12:00:00Z.

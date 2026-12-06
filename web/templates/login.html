@@ -1,0 +1,18 @@
+{{define "frameclass"}}frame-narrow{{end}}
+{{define "content"}}
+<div class="card card-narrow">
+<h1>Log in</h1>
+{{if .PlainHTTP}}{{template "noticeopen" (notice "error" "alert")}}<p>This page is served over plain HTTP: the token you enter would travel unencrypted. Use the portal only through HTTPS.</p>{{template "noticeclose"}}{{end}}
+{{if .Message}}{{template "noticeopen" (notice "error" "alert")}}<p>{{.Message}}</p>{{template "noticeclose"}}{{end}}
+{{template "errorsummary" .Errors}}
+<form class="stack" method="post" action="/login">
+<input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="field">
+<label for="token">API token</label>
+<input id="token" name="token" type="password" class="mono" autocomplete="off" required maxlength="512"{{template "invalid" (fieldErr "token" .Errors)}}>
+{{template "fielderror" (fieldErr "token" .Errors)}}
+</div>
+<div><button type="submit" class="btn-primary">Log in</button></div>
+</form>
+</div>
+{{end}}

@@ -1,0 +1,6 @@
+{{/* The status of a scan that is not finished (plan 3c §5.2): htmx polls it every 2 s and it
+replaces itself; without JavaScript the refresh link does the same. No spinner: the text says
+what is happening. The argument is a store.Scan. */}}{{define "status"}}<div id="status" class="notice notice-info status-box" role="status" aria-live="polite" hx-get="/scans/{{.ID}}/status" hx-trigger="every 2s" hx-swap="outerHTML"><div>
+<p>{{if eq .Status "queued"}}Queued, waiting for a free scanner.{{else if eq .Status "running"}}Scanning since {{when .StartedAt}}.{{else if eq .Status "done"}}Finished.{{else}}The scan stopped.{{end}}</p>
+<p class="nojs meta"><a href="/scans/{{.ID}}">Refresh</a> to see the result.</p>
+</div></div>{{end}}

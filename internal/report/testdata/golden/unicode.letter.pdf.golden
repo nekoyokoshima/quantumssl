@@ -1,0 +1,229 @@
+pages: 5
+--- page 1
+QuantumSSL
+QuantumSSL report
+Profile CNSA 2.0
+Tool QuantumSSL test
+Rules version 1.5.0
+Rating version 1.3.0
+Source CLI
+Assessed as of 4 December 2026, 12:00 UTC
+Generated 4 December 2026, 12:00 UTC
+Advisory output, not a compliance certification.
+CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe
+Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag
+Input unicode.pem
+Kind Certificates
+Certificate subject CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag
+Grade
+Grade
+T
+Score 60 (Table 1 grade C)
+Kind certificate-only grade
+If trusted C
+Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+Category scores
+Category Score Weight Method
+Authentication 60 100% lowest of leaf key and weakest signature
+Caps and the A+ rule
+Rule Effect Reason and what to do Evidence Source
+CI-UNTRUSTED Inspection: T Self-signed leaf, unknown CA, or unknown CA: root QuantumSSL rating guide §2.1; SSL
+other chain validation error CN=[U+05E8][U+05E9][U+05D5][ Labs rating guide, Certificate
+What to do: Serve a chain that ends at U+05EA] Inspection
+a trusted root: for a private CA, add its [U+05D0][U+05D9][U+05E9][U+0
+root as a trust anchor. 5D5][U+05E8][U+05D9][U+05DD
+]
+[U+05DC][U+05D1][U+05D3][U+
+05D9][U+05E7][U+05D4],O=[U+0
+5D1][U+05D3][U+05D9][U+05E7]
+[U+05D5][U+05EA] QuantumSSL
+is not a trust anchor
+Advisory output, not a compliance certification. Page 1 of 5. Generated 4 December 2026, 12:00 UTC.
+--- page 2
+Advisory checklist
+Action Title Status Evidence
+1 Inventory cryptography use Pass Leaf key: 1 item
+Intermediate key: 1 item
+Signature: 2 items
+Root key: 1 item
+Trust: 1 item
+Revocation information: 1 item
+2 TLS 1.3 with an approved profile Not applicable Not applicable to a certificate upload
+3 PQC CAs and roots of trust Interim ECDSA P-384 (CN=[U+05E8][U+05E9][U+05D5][U+05EA]
+[U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+
+05D3][U+05D9][U+05E7][U+05D5][U+05EA] QuantumSSL): Interim
+4 Certificates and signatures on Weak ECDSA P-384 (CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe
+approved algorithms Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag): Interim
+ECDSA P-384: Interim
+ecdsa-with-SHA384 on CN=Тестовый
+сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler
+mvs vs tag: Pass
+ecdsa-with-SHA384 on CN=Long CA name Long CA name Long CA name
+Long CA name Long CA name Long CA name Long CA name Long CA name
+Long CA name Long CA name Long CA name Long CA name Long CA name
+Long CA name Long CA name Long CA name Long CA name Long CA name
+Long CA name Long …: Pass
+certificate chain: Weak
+revocation information: Weak
+5 PQC enabled, no non-PQC defaults Not applicable Not applicable to a certificate upload
+left on
+6 Mitigation needed Weak Mitigation needed: yes
+Mitigation plan
+Affected algorithms
+• ECDSA P-384 (CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag) (Interim)
+• ECDSA P-384 (Interim)
+• ECDSA P-384 (CN=[U+05E8][U+05E9][U+05D5][U+05EA] [U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+05D3][U+05D9][U+05E7][U+05D5][U+05EA]
+QuantumSSL) (Interim)
+• certificate chain (Weak)
+• revocation information (Weak)
+Proposed path
+• Reissue certificates from a post-quantum CA (ML-DSA-87)
+Interim option: CNSA 1.0 (P-384, RSA >= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+Findings
+Action Category Item Status Detail and what to do Source Deadline
+4 Leaf key ECDSA P-384 Interim CNSA 1.0 only: allowed as an NSA PP-26-4956 1 January 2027
+(CN=Тестовый interim measure; include in Appendix Table II (CNSSP 15, in 28
+сервер,OU=zerowidthjoi the mitigation plan (advisory (CNSA 1.0); NIST IR days)
+ner,O=Acme txt.exe §6). 8547 final (October
+Ltd,L=Ẓ̣̣̣̣algo,ST=invisible What to do: Plan to reissue 2026)
+filler mvs vs tag) the certificate with What to do also
+ML-DSA-87 when your CA draws on: NSA
+offers it. PP-26-4956 §3 and
+footnote 3; NSA
+PP-26-4956 §4; NSA
+PP-26-4956
+Appendix Table I
+Advisory output, not a compliance certification. Page 2 of 5. Generated 4 December 2026, 12:00 UTC.
+--- page 3
+Action Category Item Status Detail and what to do Source Deadline
+4 Intermediate ECDSA P-384 Interim CNSA 1.0 only: allowed as an NSA PP-26-4956 1 January 2027
+key interim measure; include in Appendix Table II (CNSSP 15, in 28
+the mitigation plan (advisory (CNSA 1.0); NIST IR days)
+§6). 8547 final (October
+What to do: Plan to move to a 2026)
+CA that signs with ML-DSA-87. What to do also
+draws on: NSA
+PP-26-4956 §3 and
+footnote 3; NSA
+PP-26-4956 §4; NSA
+PP-26-4956
+Appendix Table I
+4 Signature ecdsa-with-SHA384 on Pass NSA PP-26-4956
+CN=Тестовый Appendix Table I;
+сервер,OU=zerowidthjoi NSA PP-26-4956
+ner,O=Acme txt.exe Appendix Table II
+Ltd,L=Ẓ̣̣̣̣algo,ST=invisible (CNSA 1.0)
+filler mvs vs tag
+4 Signature ecdsa-with-SHA384 on Pass NSA PP-26-4956
+CN=Long CA name Long Appendix Table I;
+CA name Long CA name NSA PP-26-4956
+Long CA name Long CA Appendix Table II
+name Long CA name (CNSA 1.0)
+Long CA name Long CA
+name Long CA name
+Long CA name Long CA
+name Long CA name
+Long CA name Long CA
+name Long CA name
+Long CA name Long CA
+name Long CA name
+Long CA name Long …
+3 Root key ECDSA P-384 Interim From 2027 no new NSS NSA PP-26-4956 2027 (CNSSP 15,
+(CN=[U+05E8][U+05E9] product should have a Appendix Table II in 28 days)
+[U+05D5][U+05EA] burned-in root of trust that (CNSA 1.0); NIST IR
+[U+05D0][U+05D9][U+0 relies on a 8547 final (October
+5E9][U+05D5][U+05E8][ non-quantum-resistant 2026); NSA
+U+05D9][U+05DD] primitive (CNSA 2.0 FAQ PP-26-4956 §3 and
+[U+05DC][U+05D1][U+0 p.24). CNSA 1.0 only: allowed footnote 3
+5D3][U+05D9][U+05E7] as an interim measure; What to do also
+[U+05D4],O=[U+05D1][ include in the mitigation plan draws on: NSA
+U+05D3][U+05D9][U+0 (advisory §6). PP-26-4956 §4; NSA
+5E7][U+05D5][U+05EA] What to do: Plan an PP-26-4956
+QuantumSSL) ML-DSA-87 root of trust. Appendix Table I
+4 Trust certificate chain Weak Chain does not validate: QuantumSSL rating
+unknown CA: root guide §2.1
+CN=[U+05E8][U+05E9][U+05
+D5][U+05EA]
+[U+05D0][U+05D9][U+05E9][
+U+05D5][U+05E8][U+05D9][U
++05DD]
+[U+05DC][U+05D1][U+05D3][
+U+05D9][U+05E7][U+05D4],O
+=[U+05D1][U+05D3][U+05D9]
+[U+05E7][U+05D5][U+05EA]
+QuantumSSL is not a trust
+anchor
+What to do: Serve a chain that
+ends at a trusted root: for a
+private CA, add its root as a
+trust anchor.
+Advisory output, not a compliance certification. Page 3 of 5. Generated 4 December 2026, 12:00 UTC.
+--- page 4
+Action Category Item Status Detail and what to do Source Deadline
+4 Revocation revocation information Weak Leaf certificate has no CRL draft-becker-cnsa2-t
+information distribution point and no ls-profile-06
+OCSP URL (CNSA 2.0 TLS
+profile §11); reported only,
+not a cap for certificate
+uploads (QuantumSSL rating
+guide §5)
+What to do: Get a certificate
+that names an OCSP
+responder or a CRL
+distribution point: the CNSA
+2.0 TLS profile requires
+revocation information.
+Deadlines that apply
+Date Authority Deadline When Note
+1 January 2027 CNSSP 15 CNSA 2.0 required in all new NSS acquisitions; new in 28 days
+deployments expected to comply
+2027 CNSSP 15 No new NSS product should have a burned-in root in 28 days
+of trust relying on a non-quantum-resistant primitive
+31 December 2030 CNSSP 15 NSS equipment and services that cannot support in 4 years
+CNSA 2.0 must be phased out (unless granted an
+exception)
+31 December 2031 CNSSP 15 CNSA 2.0 algorithms mandated for full quantum in 5 years
+resistance in NSS
+Certificate chain
+Trust: Not trusted. unknown CA: root CN=[U+05E8][U+05E9][U+05D5][U+05EA]
+[U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+05D3][U+05D9][U+05E7][U+05D5][U+05EA]
+QuantumSSL is not a trust anchor
+Revocation: Not checked.
+Certificate 0 (leaf)
+Subject CN=Тестовый сервер,OU=zerowidthjoiner,O=Acme txt.exe Ltd,L=Ẓ̣̣̣̣algo,ST=invisible filler mvs vs tag
+Issuer CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long
+CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name
+Long CA name Long CA name Long CA name Long CA name Long …
+Key ECDSA P-384
+Signature ecdsa-with-SHA384
+Valid 2026-01-01 to 2036-01-01
+SANs unicode.quantumssl.test, xn--e1afmkfd.example (пример.example)
+SHA-256 e33da2bae59777fd59452f6d4b2bcf7557059d412bdb59d0a46dfe620539be2f
+Certificate 1 (intermediate)
+Subject CN=Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long
+CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name Long CA name
+Long CA name Long CA name Long CA name Long CA name Long …
+Issuer CN=[U+05E8][U+05E9][U+05D5][U+05EA] [U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+05D3][U+05D9][U+05E7][U+05D5][U+
+05EA] QuantumSSL
+Key ECDSA P-384
+Signature ecdsa-with-SHA384
+Valid 2026-01-01 to 2036-01-01
+SHA-256 922cb224e616b4f7fa47359b94573c5f66b001554fbd9f9ddd106a88aceb91b3
+Certificate 2 (root)
+Advisory output, not a compliance certification. Page 4 of 5. Generated 4 December 2026, 12:00 UTC.
+--- page 5
+Subject CN=[U+05E8][U+05E9][U+05D5][U+05EA] [U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+05D3][U+05D9][U+05E7][U+05D5][U+
+05EA] QuantumSSL
+Issuer CN=[U+05E8][U+05E9][U+05D5][U+05EA] [U+05D0][U+05D9][U+05E9][U+05D5][U+05E8][U+05D9][U+05DD]
+[U+05DC][U+05D1][U+05D3][U+05D9][U+05E7][U+05D4],O=[U+05D1][U+05D3][U+05D9][U+05E7][U+05D5][U+
+05EA] QuantumSSL
+Key ECDSA P-384
+Signature ecdsa-with-SHA384
+Valid 2026-01-01 to 2036-01-01
+SHA-256 c9578c18e3b17adb9a389fa29ff1de9d7d0e2d606e06b3bbef84f52c131f1c43
+Advisory output, not a compliance certification. Page 5 of 5. Generated 4 December 2026, 12:00 UTC.

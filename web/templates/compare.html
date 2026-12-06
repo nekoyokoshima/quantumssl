@@ -1,0 +1,40 @@
+{{/* Two results side by side (plan 3b §9.4; plan 3c §6.4). */}}{{define "content"}}
+{{with .Data}}{{$c := .C}}
+<div class="split-end">
+<div class="stack-close">
+{{template "breadcrumb" "Compare results"}}
+<h1>Compare results</h1>
+</div>
+<div class="row result-actions">{{template "comparelinks" .}}</div>
+</div>
+<section class="card" aria-labelledby="h-pair">
+<h2 id="h-pair">The two results</h2>
+{{template "gradechange" $c}}
+{{if $c.ProfilesDiffer}}{{template "noticeopen" (notice "info" "note")}}<p>The two results were graded with different profiles, so their grades used different rules.</p>{{template "noticeclose"}}{{end}}
+<div class="table-wrap" role="region" tabindex="0" aria-label="The two results; the older one is before"><table class="data-table">
+<caption class="visually-hidden">The two results; the older one is before</caption>
+<thead><tr><th scope="col"><span class="visually-hidden">Field</span></th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Target</th><td class="mono"><bdi>{{$c.Before.Heading}}</bdi></td><td class="mono"><bdi>{{$c.After.Heading}}</bdi></td></tr>
+<tr><th scope="row">Result</th><td><a href="/scans/{{.Before.ID}}">{{when .Before.FinishedAt}}</a></td><td><a href="/scans/{{.After.ID}}">{{when .After.FinishedAt}}</a></td></tr>
+<tr><th scope="row">Profile</th><td>{{$c.Before.Profile}}</td><td>{{$c.After.Profile}}</td></tr>
+<tr><th scope="row">Grade</th><td>{{template "gradechip" $c.Before.Grade}}</td><td>{{template "gradechip" $c.After.Grade}}</td></tr>
+<tr><th scope="row">Score</th><td class="mono">{{$c.Before.Score}}</td><td class="mono">{{$c.After.Score}}</td></tr>
+<tr><th scope="row">Leaf certificate SHA-256</th><td class="mono hash">{{$c.Before.LeafSHA256}}</td><td class="mono hash">{{$c.After.LeafSHA256}}</td></tr>
+</tbody></table></div>
+</section>
+<section class="card" aria-labelledby="h-cats"><h2 id="h-cats">Category scores</h2>
+<div class="table-wrap" role="region" tabindex="0" aria-label="Category scores"><table class="data-table">
+<thead><tr><th scope="col">Category</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+<tbody>{{range $c.Categories}}<tr><td>{{.Name}}</td><td class="mono">{{.Before}}</td><td class="mono">{{.After}}</td><td><span class="{{deltaClass .Change}}">{{.Change}}</span></td></tr>{{end}}</tbody>
+</table></div></section>
+<section class="card" aria-labelledby="h-caps"><h2 id="h-caps">Caps</h2>
+<h3>Caps added</h3>{{template "caprows" $c.CapsAdded}}
+<h3>Caps removed</h3>{{template "caprows" $c.CapsRemoved}}
+</section>
+<section class="card" aria-labelledby="h-fd"><h2 id="h-fd">Findings</h2>
+{{template "findingsdiff" $c}}
+</section>
+{{end}}
+{{end}}
+{{define "caprows"}}{{if .}}<ul class="rows caps-list">{{range .}}<li><span class="mono-strong rule-id">{{.ID}}</span><span class="rule-text">{{.Effect}}: {{template "text" .Reason}}{{with .Sources}} <span class="meta">Source: {{.}}.</span>{{end}}</span></li>{{end}}</ul>{{else}}<p class="meta">None.</p>{{end}}{{end}}

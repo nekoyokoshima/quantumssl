@@ -1,0 +1,11 @@
+{{/* An unsaved certificate upload (plan 3c §5.3, §9 item 6): shown once, never stored. */}}{{define "content"}}
+{{with .Data}}
+<div class="stack-close title-block">
+{{template "breadcrumb" "Certificate result"}}
+<h1 class="heading-mono">{{if .LeafName}}{{untrusted .LeafName}}{{else}}Certificate result{{end}}</h1>
+<p class="meta">{{.CertCount}} {{if eq .CertCount 1}}certificate{{else}}certificates{{end}}.{{with .Res}} Graded against {{profile (print .Profile)}}.{{end}} Graded {{when .AssessedAsOf}}.</p>
+</div>
+{{template "noticeopen" (notice "info" "status")}}<p>This result is not stored. It is gone when you leave this page. To keep it, <a href="/#cert">grade the file again</a> with {{if $.Public}}Create a shareable link{{else}}Save to history{{end}} ticked.</p>{{template "noticeclose"}}
+{{template "result" .}}
+{{end}}
+{{end}}

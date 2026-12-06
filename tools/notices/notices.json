@@ -1,0 +1,43 @@
+{
+  "approved": ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "MIT", "MPL-2.0", "OFL-1.1", "blessing"],
+  "modules": {
+    "github.com/cloudflare/circl": ["BSD-3-Clause"],
+    "github.com/dustin/go-humanize": ["MIT"],
+    "github.com/google/uuid": ["BSD-3-Clause"],
+    "github.com/inconshreveable/mousetrap": ["Apache-2.0"],
+    "github.com/mattn/go-isatty": ["MIT"],
+    "github.com/ncruces/go-strftime": ["MIT"],
+    "github.com/phpdave11/gofpdi": ["MIT"],
+    "github.com/pkg/errors": ["BSD-2-Clause"],
+    "github.com/remyoudompheng/bigfft": ["BSD-3-Clause"],
+    "github.com/signintech/gopdf": ["MIT"],
+    "github.com/spf13/cobra": ["Apache-2.0"],
+    "github.com/spf13/pflag": ["BSD-3-Clause"],
+    "go.yaml.in/yaml/v3": ["Apache-2.0", "MIT"],
+    "golang.org/x/crypto": ["BSD-3-Clause"],
+    "golang.org/x/crypto/x509roots/fallback": ["BSD-3-Clause"],
+    "golang.org/x/net": ["BSD-3-Clause"],
+    "golang.org/x/sys": ["BSD-3-Clause"],
+    "golang.org/x/term": ["BSD-3-Clause"],
+    "golang.org/x/text": ["BSD-3-Clause"],
+    "modernc.org/libc": ["BSD-3-Clause", "MIT"],
+    "modernc.org/mathutil": ["BSD-3-Clause"],
+    "modernc.org/memory": ["BSD-3-Clause"],
+    "modernc.org/sqlite": ["BSD-3-Clause", "MIT", "blessing"],
+    "software.sslmate.com/src/go-pkcs12": ["BSD-3-Clause"]
+  },
+  "vendored": [
+    {"name": "Go standard library and runtime", "version": "1.27.4", "source": "https://go.dev", "licenses": ["BSD-3-Clause"],
+     "files": ["tools/notices/licenses/go-LICENSE.txt", "tools/notices/licenses/go-PATENTS.txt"]},
+    {"name": "htmx", "version": "2.0.11", "source": "https://htmx.org", "licenses": ["0BSD"], "files": ["web/static/htmx.LICENSE"]},
+    {"name": "Chart.js", "version": "4.6.2", "source": "https://www.chartjs.org", "licenses": ["MIT"], "files": ["web/static/chart.LICENSE"]},
+    {"name": "@kurkle/color (bundled in Chart.js)", "version": "0.6.6", "source": "https://github.com/kurkle/color", "licenses": ["MIT"],
+     "files": ["tools/notices/licenses/kurkle-color-LICENSE.txt"]},
+    {"name": "IBM Plex Sans and IBM Plex Mono", "version": "web fonts (Fontsource 5.1.1), PDF fonts (Plex Sans 1.3.6, Plex Mono 2.5.0)", "source": "https://github.com/IBM/plex",
+     "licenses": ["OFL-1.1"], "files": ["internal/report/fonts/OFL.txt"]},
+    {"name": "Chrome Root Store snapshot", "version": "Chromium commit 9fff907a3d4b6615c200a6f5fca5edcdd307dc28", "source": "https://chromium.googlesource.com/chromium/src",
+     "licenses": ["BSD-3-Clause"], "files": ["tools/notices/licenses/chromium-LICENSE.txt"]},
+    {"name": "Mozilla root certificates (in golang.org/x/crypto/x509roots/fallback)", "version": "as pinned in go.mod", "source": "https://hg.mozilla.org/projects/nss",
+     "licenses": ["MPL-2.0"], "files": ["tools/notices/licenses/mozilla-root-bundle.txt"]}
+  ]
+}

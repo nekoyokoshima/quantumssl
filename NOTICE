@@ -1,0 +1,10 @@
+QuantumSSL
+Copyright 2026 Keith Goodlip
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party software and data. Their licences and
+notices are in THIRD_PARTY_NOTICES.md.
+
+This product includes software from the go-yaml project (go.yaml.in/yaml/v3):
+Copyright 2011-2016 Canonical Ltd., licensed under the Apache License 2.0.

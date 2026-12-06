@@ -1,0 +1,57 @@
+pages: 2
+--- page 1
+QuantumSSL
+QuantumSSL comparison report
+Advisory output, not a compliance certification.
+Before After
+Target CN=p384.quantumssl.test,O=QuantumSSL test fixtures CN=p384.quantumssl.test,O=QuantumSSL test fixtures
+Profile CNSA 2.0 CNSA 2.0
+Assessed as of 4 December 2026, 12:00 UTC 5 December 2026, 12:00 UTC
+Grade B A
+Score 75 92
+Leaf certificate SHA-256 59e5fea73652dc183976b1edce496cd391f5e29092c27 59e5fea73652dc183976b1edce496cd391f5e29092c27
+8e5b8f1f256ac8a5759 8e5b8f1f256ac8a5759
+Grade: B → A. Score change: +17. Leaf certificate unchanged.
+Category scores
+Category Before After Change
+Protocol 100 100 0
+Key exchange 60 100 +40
+Authentication 60 60 0
+Cipher 80 100 +20
+Caps added
+None.
+Caps removed
+Rule Effect Reason Source
+R7 Cap at A- PQC accepted, but classical-only groups also accepted QuantumSSL rating guide §4; NSA
+PP-26-4956 §5
+R8 Cap at A- PQC accepted, but only groups scoring below 90 in this profile QuantumSSL rating guide §4; NSA
+PP-26-4956 §2; NSA PP-26-4956
+Appendix Table I
+Findings fixed
+Category Item Before After Detail
+Key exchange X25519MLKEM768 Post-quantum, not absent
+in profile
+Key exchange x25519 Weak absent
+Cipher AES-128-GCM Weak absent
+Findings new
+None.
+Findings changed
+None.
+Findings unchanged
+Category Item Before After Detail
+Leaf key ECDSA P-384 Interim Interim CNSA 1.0 only: allowed as an interim
+(CN=p384.quantumssl.test,O=Qu measure; include in the mitigation plan
+antumSSL test fixtures) (advisory §6).
+Intermediate key ECDSA P-384 Interim Interim CNSA 1.0 only: allowed as an interim
+measure; include in the mitigation plan
+(advisory §6).
+Advisory output, not a compliance certification. Page 1 of 2. Generated 5 December 2026, 09:30 UTC.
+--- page 2
+Category Item Before After Detail
+Root key ECDSA P-384 (CN=QuantumSSL Interim Interim From 2027 no new NSS product should have
+test root p384,O=QuantumSSL a burned-in root of trust that relies on a
+test fixtures) non-quantum-resistant primitive (CNSA 2.0
+FAQ p.24). CNSA 1.0 only: allowed as an
+interim measure; include in the mitigation
+plan (advisory §6).
+Advisory output, not a compliance certification. Page 2 of 2. Generated 5 December 2026, 09:30 UTC.

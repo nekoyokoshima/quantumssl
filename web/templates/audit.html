@@ -1,0 +1,17 @@
+{{/* The audit log (plan 3c §6.7). */}}{{define "content"}}
+<div class="stack-close">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/admin">Administration</a> / <span aria-current="page">Audit log</span></nav>
+<h1>Audit log</h1>
+</div>
+{{with .Data}}
+<section class="card" aria-labelledby="h-entries">
+<h2 id="h-entries">Entries, newest first</h2>
+{{if .Entries}}<div class="table-wrap" role="region" tabindex="0" aria-label="Audit log entries"><table class="data-table">
+<thead><tr><th scope="col">Entry</th><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Client</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+<tbody>{{range .Entries}}<tr><td class="mono">{{.ID}}</td><td class="nowrap">{{when .At}}</td><td>{{.Actor}}</td><td class="mono">{{.ClientIP}}</td><td class="mono">{{.Action}}</td><td class="detail">{{untrusted .Detail}}</td></tr>{{end}}</tbody>
+</table></div>
+{{if .Older}}<nav class="pager row" aria-label="Pages"><a class="btn" href="/admin/audit?before={{.Older}}">Older entries</a></nav>{{end}}
+{{else}}<p class="meta">No entries yet.</p>{{end}}
+</section>
+{{end}}
+{{end}}

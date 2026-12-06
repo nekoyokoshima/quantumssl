@@ -1,0 +1,32 @@
+{{/* The page frame (plan 3c §6.1). Styles: web/static/app.css, the only stylesheet; the shared
+parts are the partials _header, _footer, _badge (badge, gradechip), _chip, _notice, _card, _table
+and _breadcrumb. Class names for grades and statuses: grade-<letter> (grade-Aplus, grade-Aminus,
+grade-none) and status-<STATUS>, always with the letter or word as text. A page sets
+"frameclass" to "frame-narrow" for the 880 px single-column width (G47). */}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
+<title>{{.Title}} | QuantumSSL</title>
+<link rel="icon" href="/static/favicon.ico" sizes="48x48">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/site.webmanifest">
+<meta name="theme-color" content="#00616B">
+<meta property="og:image" content="https://quantumssl.eu/static/quantumssl-social-1200x630.png">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+{{if .Public}}<script src="/static/recent.js" defer></script>{{end}}
+{{block "scripts" .}}{{end}}
+</head>
+<body>
+{{template "header" .}}
+<main id="main">
+<div class="frame page {{block "frameclass" .}}{{end}}">
+{{template "content" .}}
+</div>
+</main>
+{{template "footer" .}}
+</body>
+</html>

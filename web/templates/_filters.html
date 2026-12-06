@@ -1,0 +1,23 @@
+{{/* The history filters (plan 3b §9.1; plan 3c §6.2): a GET form, so filtered lists are links.
+The argument is historyData. */}}{{define "filters"}}<form class="card filters" method="get" action="{{.Base}}" aria-labelledby="h-filter">
+<h2 id="h-filter" class="card-title">Filter</h2>
+<div class="filter-grid">
+<div class="field"><label for="f-target">Target starts with</label>
+<input id="f-target" name="target" class="mono" maxlength="253" value="{{.Form.Target}}" autocomplete="off" spellcheck="false"></div>
+<div class="field"><label for="f-kind">Kind</label>
+<select id="f-kind" name="kind"><option value="">Any</option>{{range .Opts.Kinds}}<option value="{{.}}"{{if eq . $.Form.Kind}} selected{{end}}>{{if eq . "tls"}}TLS endpoint{{else}}Certificates{{end}}</option>{{end}}</select></div>
+<div class="field"><label for="f-grade">Grade</label>
+<select id="f-grade" name="grade"><option value="">Any</option>{{range .Opts.Grades}}<option{{if eq . $.Form.Grade}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+<div class="field"><label for="f-profile">Profile</label>
+<select id="f-profile" name="profile"><option value="">Any</option>{{range .Opts.Profiles}}<option value="{{.}}"{{if eq . $.Form.Profile}} selected{{end}}>{{profile .}}</option>{{end}}</select></div>
+<div class="field"><label for="f-status">Status</label>
+<select id="f-status" name="status"><option value="">Any</option>{{range .Opts.Statuses}}<option value="{{.}}"{{if eq . $.Form.Status}} selected{{end}}>{{scanStatus .}}</option>{{end}}</select></div>
+<div class="field"><label for="f-source">Source</label>
+<select id="f-source" name="source"><option value="">Any</option>{{range .Opts.Sources}}<option value="{{.}}"{{if eq . $.Form.Source}} selected{{end}}>{{if eq . "cli"}}CLI{{else}}Portal{{end}}</option>{{end}}</select></div>
+<div class="field"><label for="f-from">From</label>
+<input id="f-from" name="from" type="date" value="{{.Form.From}}"></div>
+<div class="field"><label for="f-to">To</label>
+<input id="f-to" name="to" type="date" value="{{.Form.To}}"></div>
+</div>
+<div class="row"><button type="submit" class="btn-primary">Filter</button><a class="btn" href="{{.Base}}">Clear filters</a></div>
+</form>{{end}}

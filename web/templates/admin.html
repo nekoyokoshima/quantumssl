@@ -1,0 +1,111 @@
+{{/* Administration (plan 3c §6.7). */}}{{define "frameclass"}}frame-narrow{{end}}
+{{define "content"}}
+<div class="stack-close">
+{{template "breadcrumb" "Administration"}}
+<h1>Administration</h1>
+</div>
+{{with .Data}}
+{{if .NewToken}}<section class="notice notice-info stack-tight" role="alert" aria-labelledby="h-new"><h2 id="h-new">New token "{{.NewTokenName}}"</h2>
+<p>Copy it now: it is shown only once and cannot be recovered.</p>
+<p><code class="token token-box">{{.NewToken}}</code></p></section>{{end}}
+<nav class="card" aria-label="Administration"><div class="row"><a class="btn" href="/admin/history">Full history</a><a class="btn" href="/admin/audit">Audit log</a></div></nav>
+<section id="settings" class="card" aria-labelledby="h-retention"><h2 id="h-retention">Retention period</h2>
+<p>Results older than this are deleted once a day. Now: <strong>{{.RetentionDays}} days</strong> ({{if .RetentionSet}}set by an administrator; the environment default is {{.RetentionEnv}} days{{else}}environment default{{end}}).</p>
+<form class="stack-tight" method="post" action="/admin/settings">
+{{template "errorsummary" (formErrors $.Errors "retention-days")}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label for="retention-days">Retention period in days (1 to 3650)</label>
+<input id="retention-days" name="retention_days" inputmode="numeric" maxlength="4" required value="{{if .Form.RetentionDays}}{{.Form.RetentionDays}}{{else}}{{.RetentionDays}}{{end}}"{{template "invalid" (fieldErr "retention-days" $.Errors)}}>
+{{template "fielderror" (fieldErr "retention-days" $.Errors)}}
+<div><button type="submit" class="btn-primary">Save</button></div>
+</form>
+{{if .RetentionSet}}<form class="stack-tight" method="post" action="/admin/settings">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<input type="hidden" name="reset" value="1">
+<button type="submit">Reset to the environment default ({{.RetentionEnv}} days)</button>
+</form>{{end}}
+</section>
+<section class="card" aria-labelledby="h-jobs"><h2 id="h-jobs">Retention jobs</h2>
+{{with .Retention}}<p>Last daily run: {{if .LastDaily.IsZero}}not yet{{else}}{{when .LastDaily}}{{end}}. Next: {{if .NextDaily.IsZero}}at the next sweep{{else}}{{when .NextDaily}}{{end}}. "Do not keep" results and old probe data are cleared at every sweep (every 10 minutes).</p>
+{{with .Err}}{{template "noticeopen" (notice "error" "alert")}}<p>The last run stopped: {{.}}</p>{{template "noticeclose"}}{{end}}{{end}}
+<div class="table-wrap" role="region" tabindex="0" aria-label="What the last daily run deleted or cleared"><table class="data-table data-table-small">
+<caption>What the last daily run deleted or cleared</caption>
+<thead><tr><th scope="col">Job</th><th scope="col">Rows</th></tr></thead>
+<tbody>{{range .RetentionJobs}}<tr><td>{{jobName .}}</td><td>{{index $.Data.Retention.Counts .}}</td></tr>{{end}}</tbody>
+</table></div>
+</section>
+<section class="card" aria-labelledby="h-settings"><h2 id="h-settings">Settings</h2>
+<p class="meta">Read-only: they come from the environment.</p>
+<dl class="facts-grid">
+<dt>Mode</dt><dd>{{.Mode}}</dd>
+<dt>Authentication</dt><dd>{{.AuthMode}}</dd>
+<dt>Allowed targets</dt><dd>{{if .AllowedTargets}}{{.AllowedTargets}}{{else}}none (internal: scans disabled){{end}}</dd>
+<dt>Allowed ports</dt><dd>{{range $i, $p := .Ports}}{{if $i}}, {{end}}{{$p}}{{end}}</dd>
+<dt>Private addresses</dt><dd>{{if .AllowPrivate}}allowed{{else}}not allowed{{end}}</dd>
+<dt>Denied CIDRs</dt><dd>{{if .DenyCIDRs}}{{.DenyCIDRs}}{{else}}none{{end}}</dd>
+<dt>Revocation checks</dt><dd>{{if .Revocation}}on{{else}}off{{end}}</dd>
+<dt>Admin client ranges</dt><dd>{{if .AdminCIDRs}}{{.AdminCIDRs}}{{else}}any{{end}}</dd>
+<dt>Queued scans</dt><dd>{{.Queued}}</dd>
+</dl></section>
+<section class="card" aria-labelledby="h-tokens"><h2 id="h-tokens">API tokens</h2>
+{{if .Tokens}}<div class="table-wrap" role="region" tabindex="0" aria-label="API tokens"><table class="data-table">
+<thead><tr><th scope="col">Name</th><th scope="col">Scopes</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col">State</th></tr></thead>
+<tbody>{{range .Tokens}}<tr><td>{{.Name}}</td><td>{{join .Scopes " "}}</td><td>{{when .CreatedAt}} by {{.CreatedBy}}</td><td>{{if .LastUsedAt.IsZero}}never{{else}}{{when .LastUsedAt}}{{end}}</td>
+<td>{{if .RevokedAt.IsZero}}<form class="inline" method="post" action="/admin/tokens/{{.ID}}/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" aria-label="Revoke token {{.Name}}">Revoke</button></form>{{else}}revoked {{when .RevokedAt}}{{end}}</td></tr>{{end}}</tbody>
+</table></div>{{else}}<p class="meta">No tokens yet.</p>{{end}}
+<h3>Create a token</h3>
+<form class="stack-tight" method="post" action="/admin/tokens">
+{{template "errorsummary" (formErrors $.Errors "tname" "scopes")}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label for="tname">Name</label>
+<input id="tname" name="name" required maxlength="64" autocomplete="off"{{with .Form.TokenName}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "tname" $.Errors)}}>
+{{template "fielderror" (fieldErr "tname" $.Errors)}}
+<fieldset id="scopes"{{template "invalid" (fieldErr "scopes" $.Errors)}}><legend>Scopes</legend>
+{{range .Scopes}}<label class="check"><input type="checkbox" name="scope" value="{{.}}"{{if $.Data.Form.TokenName}}{{if has $.Data.Form.TokenScopes .}} checked{{end}}{{else if eq . "read"}} checked{{end}}> {{.}}</label>{{end}}
+{{template "fielderror" (fieldErr "scopes" $.Errors)}}
+</fieldset>
+<div><button type="submit" class="btn-primary">Create the token</button></div>
+</form></section>
+<section id="optout" class="card" aria-labelledby="h-optout"><h2 id="h-optout">Opt-out list</h2>
+<p>Hosts under these domain suffixes are never scanned, and their stored results are deleted when the suffix is added.</p>
+{{if .OptOuts}}<div class="table-wrap" role="region" tabindex="0" aria-label="Opt-out list"><table class="data-table data-table-small">
+<thead><tr><th scope="col">Suffix</th><th scope="col">Note</th><th scope="col">Added</th><th scope="col">Remove</th></tr></thead>
+<tbody>{{range .OptOuts}}<tr><td>{{.Suffix}}</td><td>{{untrusted .Note}}</td><td>{{when .CreatedAt}} by {{.CreatedBy}}</td>
+<td><form class="inline" method="post" action="/admin/optout/{{.Suffix}}/remove"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" aria-label="Remove {{.Suffix}}">Remove</button></form></td></tr>{{end}}</tbody>
+</table></div>{{else}}<p class="meta">No suffixes yet.</p>{{end}}
+<h3>Add a suffix</h3>
+<form class="stack-tight" method="post" action="/admin/optout">
+{{template "errorsummary" (formErrors $.Errors "osuffix" "onote")}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label for="osuffix">Domain suffix</label>
+<input id="osuffix" name="suffix" required maxlength="253" autocomplete="off" spellcheck="false"{{with .Form.Suffix}} value="{{.}}"{{end}}{{with (fieldErr "osuffix" $.Errors).Msg}} aria-invalid="true" aria-describedby="osuffix-error osuffix-help"{{else}} aria-describedby="osuffix-help"{{end}}>
+<p id="osuffix-help" class="meta">For example example.com, which also covers www.example.com. Existing results for these hosts are deleted.</p>
+{{template "fielderror" (fieldErr "osuffix" $.Errors)}}
+<label for="onote">Note (optional)</label>
+<input id="onote" name="note" maxlength="200" autocomplete="off"{{with .Form.Note}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "onote" $.Errors)}}>
+{{template "fielderror" (fieldErr "onote" $.Errors)}}
+<div><button type="submit" class="btn-primary">Add</button></div>
+</form></section>
+<section id="anchors" class="card" aria-labelledby="h-anchors"><h2 id="h-anchors">Trust anchors</h2>
+{{if .Public}}<p>Not available in public mode.</p>{{else}}
+<p>Your own CA certificates, trusted for new scans and uploads besides the built-in roots. Reports name them "admin trust anchor: <em>label</em>". Results already stored are not graded again.</p>
+{{if .Anchors}}<div class="table-wrap" role="region" tabindex="0" aria-label="Trust anchors"><table class="data-table">
+<thead><tr><th scope="col">Subject</th><th scope="col">SHA-256</th><th scope="col">Label</th><th scope="col">Added</th><th scope="col">Remove</th></tr></thead>
+<tbody>{{range .Anchors}}<tr><td>{{untrusted .Subject}}</td><td class="mono">{{.SHA256}}</td><td>{{untrusted .Label}}</td><td>{{when .AddedAt}} by {{.AddedBy}}</td>
+<td><form class="inline" method="post" action="/admin/anchors/{{.SHA256}}/remove"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" aria-label="Remove anchor {{.SHA256}}">Remove</button></form></td></tr>{{end}}</tbody>
+</table></div>{{else}}<p class="meta">No admin trust anchors yet.</p>{{end}}
+<h3>Add anchors</h3>
+<form class="stack-tight" method="post" action="/admin/anchors" enctype="multipart/form-data">
+{{template "errorsummary" (formErrors $.Errors "afile" "alabel")}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<label for="afile">CA certificates (PEM, DER or PKCS#7, at most 10; never a private key)</label>
+<input id="afile" name="file" type="file" required{{template "invalid" (fieldErr "afile" $.Errors)}}>
+{{template "fielderror" (fieldErr "afile" $.Errors)}}
+<label for="alabel">Label</label>
+<input id="alabel" name="label" required maxlength="64" autocomplete="off"{{with .Form.Label}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "alabel" $.Errors)}}>
+{{template "fielderror" (fieldErr "alabel" $.Errors)}}
+<div><button type="submit" class="btn-primary">Add</button></div>
+</form>{{end}}
+</section>
+{{end}}
+{{end}}

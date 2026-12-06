@@ -1,0 +1,16 @@
+# gitleaks configuration: the default rules, minus two known false positives.
+#   gitleaks git --log-opts=--all .
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fuzz seed: a PEM header around the text AAAA, not a key"
+condition = "AND"
+paths = ['''^internal/certs/fuzz_test\.go$''']
+regexes = ['''-----BEGIN PRIVATE KEY-----\\nAAAA\\n-----END PRIVATE KEY-----''']
+
+[[allowlists]]
+description = "Name of the browser's localStorage entry, not a key"
+condition = "AND"
+paths = ['''^web/static/recent\.js$''']
+regexes = ['''quantumssl\.recent\.v1''']

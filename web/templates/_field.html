@@ -1,0 +1,7 @@
+{{/* Form errors next to their fields (plan 3c §7). "invalid" goes inside the control's tag and
+marks it (aria-invalid, aria-describedby); "fielderror" is the message under the control;
+"errorsummary" lists every error at the top of the form with a link to each field. The text
+carries the meaning; the field's border is the second signal. */}}{{define "invalid"}}{{if .Msg}} aria-invalid="true" aria-describedby="{{.ID}}-error"{{end}}{{end}}
+{{define "fielderror"}}{{if .Msg}}<p id="{{.ID}}-error" class="field-error">{{.Msg}}</p>{{end}}{{end}}
+{{define "errorsummary"}}{{if .}}<div class="notice notice-error" role="alert"><div><p><strong>Check the highlighted {{if eq (len .) 1}}field{{else}}fields{{end}}</strong></p>
+<ul>{{range .}}<li><a href="#{{.ID}}">{{.Msg}}</a></li>{{end}}</ul></div></div>{{end}}{{end}}

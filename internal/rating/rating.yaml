@@ -1,0 +1,338 @@
+# QuantumSSL rating tables: spec/pqc-rating-guide.md as data.
+#
+# Conventions
+# - Scores are integers 0-100. Weights are integer percentages that sum to 100. The engine computes in
+#   integers (D-030), so boundary cases such as exactly 80 are exact.
+# - Rows: the first row whose `match` fits wins. Rows are listed strongest first.
+# - `predicate` and `requires` names refer to Go functions registered in internal/rating. A test fails if a
+#   name here is missing in Go, or if a Go predicate is not used here.
+# - Every row, cap and rule has a `source`. Decisions are in docs/DECISIONS.md (source key DEC + note).
+
+rating_version: "1.3.0"
+
+sources:
+  SSL-1: "SSL Labs rating guide, Methodology Overview and Table 1"
+  SSL-CI: "SSL Labs rating guide, Certificate Inspection"
+  SSL-T2: "SSL Labs rating guide, Table 2 (category weights)"
+  SSL-T3: "SSL Labs rating guide, Table 3 (protocol support)"
+  SSL-T4: "SSL Labs rating guide, Table 4 (key exchange)"
+  SSL-T5: "SSL Labs rating guide, Table 5 (cipher strength)"
+  PRG-1: "QuantumSSL rating guide §1 and Table 1"
+  PRG-2.1: "QuantumSSL rating guide §2.1"
+  PRG-3.1: "QuantumSSL rating guide §3.1"
+  PRG-3.2: "QuantumSSL rating guide §3.2"
+  PRG-3.3: "QuantumSSL rating guide §3.3"
+  PRG-3.4: "QuantumSSL rating guide §3.4"
+  PRG-3.5: "QuantumSSL rating guide §3.5"
+  PRG-4: "QuantumSSL rating guide §4"
+  PRG-5: "QuantumSSL rating guide §5"
+  PRG-6: "QuantumSSL rating guide §6"
+  ADV-1: "NSA PP-26-4956 §1"
+  ADV-2: "NSA PP-26-4956 §2"
+  ADV-3: "NSA PP-26-4956 §3 and footnote 3"
+  ADV-4: "NSA PP-26-4956 §4"
+  ADV-5: "NSA PP-26-4956 §5"
+  ADV-6: "NSA PP-26-4956 §6"
+  ADV-T1: "NSA PP-26-4956 Appendix Table I"
+  CNSA-TLS: "draft-becker-cnsa2-tls-profile-06"
+  IR8547: "NIST IR 8547 final (October 2026)"
+  FAQ-27: "CNSA 2.0 FAQ v2.2 p.27 (NIST Lightweight Cryptography ciphers will not be added to CNSA)"
+  SP800-57: "NIST SP 800-57 Part 1 Rev. 5, Table 2 (comparable security strengths)"
+  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026, and Chrome Security blog 3 Dec 2026 (ECDSA P-256 CA distrust from 15 Mar 2027 00:00 UTC for chains to a Chrome Root Store root)"
+  DEC: "QuantumSSL decision record"   # docs/DECISIONS.md, the entry named in the YAML comment
+
+# ---------------------------------------------------------------- Grades
+grades:
+  order: [A+, A, A-, B, C, D, E, F]   # caps compare on this order; T and M sit outside it
+  thresholds:
+    - {min: 80, grade: A}
+    - {min: 65, grade: B}
+    - {min: 50, grade: C}
+    - {min: 35, grade: D}
+    - {min: 20, grade: E}
+    - {min: 0,  grade: F}
+  special_precedence: [F, T, M]       # D-031
+  source: [PRG-1, SSL-1]
+
+weights: {protocol: 25, key_exchange: 30, authentication: 20, cipher: 25, source: [PRG-3.1]}
+
+# ---------------------------------------------------------------- Certificate inspection (PRG-2.1)
+cert_inspection:
+  - {id: CI-MISMATCH, predicate: hostname_mismatch,         result: M, source: [PRG-2.1, SSL-CI], reason: "Certificate does not match the hostname", remedy: {cnsa2: ci-mismatch, nist: ci-mismatch}, summary: "The certificate does not match the host name"}
+  - {id: CI-UNTRUSTED, predicate: chain_untrusted,          result: T, source: [PRG-2.1, SSL-CI], reason: "Self-signed leaf, unknown CA, or other chain validation error", remedy: {cnsa2: trust-untrusted, nist: trust-untrusted}, summary: "Not trusted because the chain does not validate"}
+  - {id: CI-SHA1,     predicate: sha1_signature_below_root, result: T, source: [PRG-2.1], reason: "SHA-1 signature in the chain (below the root)", remedy: {cnsa2: ci-sha-cnsa2, nist: ci-sha-nist}, summary: "Not trusted because a certificate below the root is signed with SHA-1"}
+  - {id: CI-NOTYET,   predicate: leaf_not_yet_valid,        result: F, source: [PRG-2.1, SSL-CI], reason: "Certificate not yet valid", remedy: {cnsa2: ci-notyet, nist: ci-notyet}, summary: "Fails because the certificate is not yet valid"}
+  - {id: CI-EXPIRED,  predicate: leaf_expired,              result: F, source: [PRG-2.1, SSL-CI], reason: "Certificate expired", remedy: {cnsa2: ci-expired, nist: ci-expired}, summary: "Fails because the certificate has expired"}
+  - {id: CI-REVOKED,  predicate: leaf_revoked,              result: F, source: [PRG-2.1, SSL-CI], reason: "Certificate revoked (revocation was checked)", remedy: {cnsa2: ci-revoked, nist: ci-revoked}, summary: "Fails because the certificate has been revoked"}
+  - {id: CI-MD,       predicate: md2_or_md5_signature,      result: F, source: [PRG-2.1, SSL-CI], reason: "MD2 or MD5 signature in the chain", remedy: {cnsa2: ci-sha-cnsa2, nist: ci-sha-nist}, summary: "Fails because a certificate in the chain is signed with MD2 or MD5"}
+  - {id: CI-CHROME-P256, predicate: p256_ca_distrusted_by_chrome, result: T, source: [PRG-4, CHROME-P256, DEC], reason: "Chrome shows a full-page warning for certificates chaining to an ECDSA P-256 CA (QuantumSSL rating guide R15, from 15 March 2027, public roots only)", note: "The date is Chrome's P-256 CA deadline", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "Not trusted in Chrome because a CA in the chain has an ECDSA P-256 key"}   # D-083
+  - {id: CI-WEAKKEY,  predicate: insecure_key,              result: F, source: [PRG-2.1, SSL-CI, DEC], reason: "Insecure key (RSA or DSA < 2048, EC < 224 bits, known weak key)", remedy: {cnsa2: ci-weakkey-cnsa2, nist: ci-weakkey-nist}, summary: "Fails because a key in the chain is too small or known to be weak"}   # D-033
+
+# ---------------------------------------------------------------- Category tables
+protocol:
+  method: best_plus_worst_over_2
+  source: [PRG-3.2]
+  rows:
+    - {match: {protocol: tls1.3}, score: {cnsa2: 100, nist: 100}, source: [PRG-3.2, ADV-2]}
+    - {match: {protocol: tls1.2}, score: {cnsa2: 80,  nist: 80},  source: [PRG-3.2, ADV-2]}
+    - {match: {protocol: tls1.1}, score: {cnsa2: 20,  nist: 20},  source: [PRG-3.2, ADV-2]}
+    - {match: {protocol: tls1.0}, score: {cnsa2: 20,  nist: 20},  source: [PRG-3.2, ADV-2]}
+    - {match: {protocol: ssl3},   score: {cnsa2: 0,   nist: 0},   source: [PRG-3.2]}
+    - {match: {protocol: ssl2},   score: {cnsa2: 0,   nist: 0},   source: [PRG-3.2]}
+
+key_exchange:
+  method: best_plus_worst_over_2
+  source: [PRG-3.3]
+  rows:
+    - {match: {group: [MLKEM1024]},                                  score: {cnsa2: 100, nist: 100}, source: [PRG-3.3, CNSA-TLS]}
+    - {match: {group: [SecP384r1MLKEM1024]},                         score: {cnsa2: 90,  nist: 100}, source: [PRG-3.3, ADV-2]}
+    - {match: {group: [X25519MLKEM768, SecP256r1MLKEM768, MLKEM768]}, score: {cnsa2: 80,  nist: 100}, source: [PRG-3.3]}
+    - {match: {group: [MLKEM1024X448, curveSM2MLKEM768]},            score: {cnsa2: 80,  nist: 100}, source: [DEC]}   # D-002
+    - {match: {group: [MLKEM512]},                                   score: {cnsa2: 70,  nist: 90},  source: [PRG-3.3]}
+    - {match: {group: [SecP256r1MLKEM512, MLKEM512X25519]},          score: {cnsa2: 70,  nist: 90},  source: [DEC]}   # D-002
+    - {match: {group: [secp384r1, secp521r1, ffdhe3072, ffdhe4096, ffdhe6144, ffdhe8192]}, score: {cnsa2: 60, nist: 60}, source: [PRG-3.3]}
+    - {match: {kind: [dhe, rsa_transport], min_bits: 3072},          score: {cnsa2: 60,  nist: 60},  source: [PRG-3.3]}
+    - {match: {group: [x25519, x448, secp256r1, ffdhe2048]},         score: {cnsa2: 40,  nist: 60},  source: [PRG-3.3]}
+    - {match: {group: [X25519Kyber768Draft00, SecP256r1Kyber768Draft00]}, score: {cnsa2: 40, nist: 60}, source: [PRG-3.3], note: "obsolete pre-standard Kyber counts as classical"}
+    - {match: {kind: [dhe, rsa_transport], min_bits: 2048},          score: {cnsa2: 40,  nist: 60},  source: [PRG-3.3], note: "2048-3071 bits"}   # D-034
+    - {match: {kind: [dhe_fixed_subgroup]},                          score: {cnsa2: 20,  nist: 20},  source: [PRG-3.3, ADV-2]}
+    - {match: {kind: [dhe], min_bits: 1024},                         score: {cnsa2: 20,  nist: 20},  source: [PRG-3.3]}
+    - {match: {kind: [rsa_transport], min_bits: 1024},               score: {cnsa2: 20,  nist: 20},  source: [DEC], note: "RSA 1024-2047 bits scores as DHE does"}   # D-034
+    - {match: {group: [brainpoolP256r1tls13, brainpoolP384r1tls13, brainpoolP512r1tls13]}, score: {cnsa2: 20, nist: 20}, source: [PRG-3.3]}
+    - {match: {kind: [ecdhe_other_curve]},                           score: {cnsa2: 20,  nist: 20},  source: [PRG-3.3]}
+    - {match: {kind: [anonymous, export, "null", weak_key]},         score: {cnsa2: 0,   nist: 0},   source: [PRG-3.3]}
+    - {match: {kind: [dhe, rsa_transport]},                          score: {cnsa2: 0,   nist: 0},   source: [PRG-3.3, DEC], note: "DH < 1024; RSA < 1024"}   # D-034
+
+authentication:
+  method: min_of_leaf_key_and_weakest_signature
+  signature_includes_signer_key: true   # D-035
+  source: [PRG-3.4]
+  key_rows:
+    - {match: {weak_key: true},                                   score: {cnsa2: 0,   nist: 0},   source: [PRG-3.4]}
+    - {match: {family: [ML-DSA], param: [ML-DSA-87]},             score: {cnsa2: 100, nist: 100}, source: [PRG-3.4]}
+    - {match: {family: [ML-DSA, SLH-DSA]},                        score: {cnsa2: 80,  nist: 100}, source: [PRG-3.4]}
+    - {match: {family: [HashML-DSA, HashSLH-DSA, LMS-HSS, XMSS, XMSSMT]}, score: {cnsa2: 80, nist: 100}, source: [DEC]}   # D-015
+    - {match: {family: [Composite-ML-DSA]},                       score: {cnsa2: 80,  nist: 80},  source: [DEC]}   # D-016
+    - {match: {family: [ECDSA], curve: [P-384, P-521]},           score: {cnsa2: 60,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [RSA], min_bits: 3072},                    score: {cnsa2: 60,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [RSA], min_bits: 2048},                    score: {cnsa2: 40,  nist: 60},  source: [PRG-3.4], note: "2048-3071 bits"}   # D-034
+    - {match: {family: [ECDSA], curve: [P-256]},                  score: {cnsa2: 40,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [Ed25519, Ed448]},                         score: {cnsa2: 40,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [DSA, ECDSA]},                             score: {cnsa2: 20,  nist: 20},  source: [PRG-3.4], note: "DSA, other curves"}
+    - {match: {family: [RSA]},                                    score: {cnsa2: 0,   nist: 0},   source: [PRG-3.4], note: "RSA < 2048"}
+  signature_rows:
+    - {match: {family: [ML-DSA], param: [ML-DSA-87]},             score: {cnsa2: 100, nist: 100}, source: [PRG-3.4]}
+    - {match: {family: [ML-DSA, SLH-DSA]},                        score: {cnsa2: 80,  nist: 100}, source: [PRG-3.4]}
+    - {match: {family: [HashML-DSA, HashSLH-DSA, LMS-HSS, XMSS, XMSSMT]}, score: {cnsa2: 80, nist: 100}, source: [DEC]}   # D-015
+    - {match: {family: [Composite-ML-DSA]},                       score: {cnsa2: 80,  nist: 80},  source: [DEC]}   # D-016
+    - {match: {hash: [MD2, MD5]},                                 score: {cnsa2: 0,   nist: 0},   source: [PRG-3.4]}
+    - {match: {hash: [SHA-1]},                                    score: {cnsa2: 20,  nist: 20},  source: [PRG-3.4]}
+    - {match: {family: [RSA, ECDSA], hash: [SHA-384, SHA-512]},   score: {cnsa2: 60,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [RSA, ECDSA], hash: [SHA-256, SHA-224]},   score: {cnsa2: 40,  nist: 60},  source: [PRG-3.4], note: "SHA-224 with SHA-256"}   # D-036
+    - {match: {family: [Ed25519, Ed448]},                         score: {cnsa2: 40,  nist: 60},  source: [PRG-3.4]}
+    - {match: {family: [DSA]},                                    score: {cnsa2: 20,  nist: 20},  source: [DEC]}   # D-036
+
+cipher:
+  method: best_plus_worst_over_2
+  source: [PRG-3.5]
+  rows:
+    - {match: {cipher: [AES-256-GCM]},                                      score: {cnsa2: 100, nist: 100}, source: [PRG-3.5]}
+    - {match: {cipher: [CHACHA20-POLY1305]},                                score: {cnsa2: 80,  nist: 80},  source: [PRG-3.5, IR8547], note: "Not NIST-approved"}   # Q-6
+    - {match: {cipher: [AES-256-CBC, AES-256-CCM, CAMELLIA-256, ARIA-256]}, score: {cnsa2: 80,  nist: 100}, source: [PRG-3.5], note: "ARIA-256 with Camellia-256"}   # D-037
+    - {match: {cipher: [AES-128-GCM, AES-128-CCM, AES-128-CBC, CAMELLIA-128, ARIA-128, SEED]}, score: {cnsa2: 60, nist: 80}, source: [PRG-3.5], note: "ARIA-128 and SEED"}   # D-037
+    - {match: {cipher: [3DES-EDE, IDEA, RC4, DES, EXPORT]},                 score: {cnsa2: 20,  nist: 20},  source: [PRG-3.5], note: "RC4 and IDEA"}   # D-037
+    - {match: {cipher: [ASCON-AEAD128]},                                    score: {cnsa2: 60,  nist: 80},  source: [PRG-3.5, FAQ-27, IR8547], note: "128-bit, NIST-approved (IR 8547 Table 7), not CNSA (FAQ p.27)"}   # D-074
+    - {match: {cipher: ["NULL"]},                                           score: {cnsa2: 0,   nist: 0},   source: [PRG-3.5]}
+
+# ---------------------------------------------------------------- Caps and bonus (PRG-4)
+# effect: "cap:<grade>" lowers to at most that grade; "set:F" forces F. The lowest result wins.
+# remedy: a remedies.yaml ID per profile (internal/rules); summary: the clause that completes
+# "Held at A- because …" in the grade summary (Phase 3d, docs/plans/remedies-review.md §9-10).
+# scope: endpoint caps need TLS data; certificate caps also apply to certificate-only grades (PRG-5).
+caps:
+  - {id: R1,  scope: endpoint,    predicate: ssl2_or_ssl3_accepted,        effect: "set:F",  source: [PRG-4, ADV-2],  reason: "SSL 2.0 or SSL 3.0 accepted", remedy: {cnsa2: cap-r1, nist: cap-r1}, summary: "SSL 2.0 or SSL 3.0 is accepted"}
+  - {id: R2,  scope: endpoint,    predicate: anon_null_or_export_accepted, effect: "set:F",  source: [PRG-4],         reason: "Anonymous, NULL or export suites accepted", remedy: {cnsa2: cap-r2, nist: cap-r2}, summary: "anonymous, NULL or export cipher suites are accepted"}
+  - {id: R3,  scope: endpoint,    predicate: tls10_or_tls11_accepted,      effect: "cap:C",  source: [PRG-4, ADV-2],  reason: "TLS 1.0 or 1.1 accepted", remedy: {cnsa2: cap-r3, nist: cap-r3}, summary: "TLS 1.0 or TLS 1.1 is accepted"}
+  - {id: R4,  scope: endpoint,    predicate: rc4_or_3des_accepted,         effect: "cap:C",  source: [PRG-4, ADV-T1], reason: "RC4 or 3DES accepted", remedy: {cnsa2: cap-r4, nist: cap-r4}, summary: "RC4 or 3DES is accepted"}
+  - {id: R5,  scope: endpoint,    predicate: kex_row_score_at_most_20,     effect: "cap:B",  source: [PRG-4, ADV-2],  reason: "Weaker elliptic curves or deprecated DH groups accepted", remedy: {cnsa2: cap-r5, nist: cap-r5}, summary: "weak curves or deprecated DH groups are accepted"}
+  - {id: R6,  scope: endpoint,    predicate: no_pqc_group_accepted,        effect: "cap:B",  source: [PRG-4, ADV-2],  reason: "No post-quantum key exchange accepted", remedy: {cnsa2: cap-r6-cnsa2, nist: cap-r6-nist}, summary: "no post-quantum key exchange is accepted"}
+  - {id: R7,  scope: endpoint,    predicate: pqc_and_classical_accepted,   effect: "cap:A-", source: [PRG-4, ADV-5],  reason: "PQC accepted, but classical-only groups also accepted", remedy: {cnsa2: cap-r7, nist: cap-r7}, summary: "classical-only key exchange is still accepted next to post-quantum"}
+  - {id: R8,  scope: endpoint,    predicate: pqc_only_below_90,            effect: "cap:A-", source: [PRG-4, ADV-2, ADV-T1], reason: "PQC accepted, but only groups scoring below 90 in this profile", remedy: {cnsa2: cap-r8-cnsa2, nist: cap-r8-nist}, summary: "no ML-KEM-1024 group is accepted",
+     profile_overrides: {nist: {summary: "only post-quantum groups below ML-KEM-768 strength are accepted"}}}
+  - {id: R9,  scope: certificate, predicate: chain_key_not_cnsa,           effect: "cap:B",  source: [PRG-4, ADV-1],  reason: "Leaf or intermediate uses DSA, EdDSA, a curve other than P-384/P-521, or pairing-based crypto", remedy: {cnsa2: cap-r9-cnsa2, nist: cap-r9-nist}, summary: "a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521",
+     profile_overrides: {nist: {predicate: chain_key_dsa_or_non_nist_curve, reason: "Leaf or intermediate uses DSA, pairing-based crypto, or a non-NIST curve", summary: "a certificate in the chain uses DSA or a curve that is not a NIST curve"}}}   # D-013
+  - {id: R10, scope: certificate, predicate: root_below_base_cnsa2,        effect: "cap:A-", source: [PRG-4, ADV-3],  reason: "Root of trust below the RSA 3K / P-384 base (RSA 2048 legacy, P-256, Ed25519)", remedy: {cnsa2: cap-r10-cnsa2, nist: cap-r10-nist}, summary: "the root of trust is below RSA 3072 or P-384",
+     profile_overrides: {nist: {predicate: root_is_rsa2048, reason: "Root of trust is RSA 2048", summary: "the root of trust is RSA 2048"}}, note: "The extended set applies under CNSA 2.0 only"}   # D-014
+  - {id: R11, scope: certificate, predicate: root_weaker_than_rsa2048,     effect: "cap:C",  source: [PRG-4, ADV-3],  reason: "Root of trust weaker than RSA 2048", remedy: {cnsa2: cap-r11, nist: cap-r11}, summary: "the root of trust is weaker than RSA 2048"}
+  - {id: R12, scope: endpoint,    predicate: tls13_not_supported,          effect: "cap:B",  source: [PRG-4, ADV-2],  reason: "TLS 1.3 not supported", remedy: {cnsa2: cap-r12-cnsa2, nist: cap-r12-nist}, summary: "TLS 1.3 is not supported"}
+  - {id: R13, scope: endpoint,    predicate: leaf_has_no_crl_dp_or_ocsp,   effect: "cap:A-", source: [PRG-4, CNSA-TLS], reason: "Server certificate has no CRL distribution point and no OCSP URL", remedy: {cnsa2: revocation-url, nist: revocation-url}, summary: "the certificate names no OCSP or CRL location"}
+  - {id: R14, scope: endpoint,    predicate: early_data_offered,           effect: "cap:A-", source: [PRG-4, CNSA-TLS], reason: "0-RTT / early_data offered", remedy: {cnsa2: early-data-off, nist: early-data-off}, summary: "the server offers 0-RTT (early data)", note: "Unknown blocks A+"}   # D-038
+  - {id: R15, scope: certificate, predicate: ca_key_p256_public_chain,     effect: "cap:B",  source: [PRG-4, CHROME-P256, DEC], reason: "A CA certificate in the chain has an ECDSA P-256 key (Chrome distrust from 15 March 2027; on and after that date also grade T via CI-CHROME-P256)", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting",
+     note: "Chains to a private anchor get a Weak finding and a note, no cap; the date is Chrome's P-256 CA deadline; unknown CA keys or an unknown date block A+"}   # D-083
+
+aplus:
+  requires:
+    - grade_is_a_without_caps
+    - tls13_only
+    - every_accepted_group_scores_100
+    - every_cipher_is_aes256gcm
+    - leaf_and_every_chain_signature_score_100
+    - chain_trust_determined
+    - nothing_unknown
+  source: [PRG-4, ADV-T1, CNSA-TLS]
+
+# ---------------------------------------------------------------- Certificate-only grade (PRG-5)
+cert_only:
+  caps: [R9, R10, R11, R15]     # R10/R11 fire only when a root is known (D-039); R15 always (rating guide §5)
+  findings_only: [R13]          # reported, not capped (D-039)
+  aplus:
+    requires: [grade_is_a_without_caps, leaf_and_every_chain_signature_score_100, chain_trust_determined, nothing_unknown]   # D-041; an untrusted chain is T
+  leaf_only_message: "Only the leaf certificate was supplied, so its chain and trust could not be assessed. Upload the full chain (leaf and intermediates) for a complete result."
+  source: [PRG-5]
+
+# ---------------------------------------------------------------- Baseline (unmodified SSL guide tables)
+baseline:
+  label: "Baseline (SSL Labs 2009r tables, no Changes rules)"
+  # Shown wherever a baseline is shown (owner's decision G15, DECISIONS D-075).
+  caveat: "Baseline uses SSL Labs 2009r tables without its Changes caps; the real SSL Labs grade may be lower."
+  weights: {protocol: 30, key_exchange: 30, cipher: 40, source: [SSL-T2]}
+  exclude_inspection: [CI-SHA1, CI-CHROME-P256]   # not in the SSL guide's certificate inspection (D-032, D-083)
+  source: [SSL-1, DEC]
+  protocol:                       # SSL-T3
+    - {match: {protocol: tls1.3}, score: 100}
+    - {match: {protocol: tls1.2}, score: 100}
+    - {match: {protocol: tls1.1}, score: 95}
+    - {match: {protocol: tls1.0}, score: 90}
+    - {match: {protocol: ssl3},   score: 80}
+    - {match: {protocol: ssl2},   score: 0}
+  key_exchange:                   # SSL-T4, by RSA-equivalent bits = min(exchange, server key) (D-032)
+    - {match: {kind: [weak_key, anonymous, "null"]}, score: 0}
+    - {match: {kind: [export]}, score: 40}
+    - {match: {max_bits: 511},  score: 20}
+    - {match: {max_bits: 1023}, score: 40}
+    - {match: {max_bits: 2047}, score: 80}
+    - {match: {max_bits: 4095}, score: 90}
+    - {match: {min_bits: 4096}, score: 100}
+  cipher:                         # SSL-T5, by key bits
+    - {match: {bits: 0},        score: 0}
+    - {match: {max_bits: 127},  score: 20}
+    - {match: {max_bits: 255},  score: 80}
+    - {match: {min_bits: 256},  score: 100}
+  # RSA-equivalent strength (SP800-57 Table 2; ML-KEM/ML-DSA by NIST security category).
+  group_bits:
+    secp256r1: 3072
+    x25519: 3072
+    brainpoolP256r1tls13: 3072
+    ffdhe2048: 2048
+    ffdhe3072: 3072
+    ffdhe4096: 4096
+    ffdhe6144: 6144
+    ffdhe8192: 8192
+    secp384r1: 7680
+    x448: 7680
+    brainpoolP384r1tls13: 7680
+    secp521r1: 15360
+    brainpoolP512r1tls13: 15360
+    MLKEM512: 3072
+    MLKEM768: 7680
+    MLKEM1024: 15360
+    X25519MLKEM768: 7680
+    SecP256r1MLKEM768: 7680
+    SecP384r1MLKEM1024: 15360
+    MLKEM1024X448: 15360
+    SecP256r1MLKEM512: 3072
+    MLKEM512X25519: 3072
+    curveSM2MLKEM768: 7680
+    X25519Kyber768Draft00: 3072
+    SecP256r1Kyber768Draft00: 3072
+  curve_bits: {P-192: 1536, P-224: 2048, P-256: 3072, P-384: 7680, P-521: 15360, secp256k1: 3072, brainpoolP256r1: 3072, brainpoolP384r1: 7680, brainpoolP512r1: 15360}
+  family_bits: {Ed25519: 3072, Ed448: 7680}
+  param_bits:
+    ML-DSA-44: 3072
+    ML-DSA-65: 7680
+    ML-DSA-87: 15360
+  cipher_bits:
+    AES-256-GCM: 256
+    AES-256-CCM: 256
+    AES-256-CBC: 256
+    CHACHA20-POLY1305: 256
+    CAMELLIA-256: 256
+    ARIA-256: 256
+    AES-128-GCM: 128
+    AES-128-CCM: 128
+    AES-128-CBC: 128
+    CAMELLIA-128: 128
+    ARIA-128: 128
+    SEED: 128
+    ASCON-AEAD128: 128
+    IDEA: 128
+    RC4: 128
+    3DES-EDE: 168   # the SSL guide's Table 5 example counts 3DES as 168
+    DES: 56
+    EXPORT: 40
+    "NULL": 0
+
+# ---------------------------------------------------------------- Advisory checklist (PRG-6)
+checklist:
+  actions:
+    - {n: 1, title: "Inventory cryptography use",                          derive: inventory,          source: [PRG-6, ADV-1]}
+    - {n: 2, title: "TLS 1.3 with an approved profile",                    categories: [protocol, key_exchange, cipher, early_data], endpoint_only: true, source: [PRG-6, ADV-2]}
+    - {n: 3, title: "PQC CAs and roots of trust",                          categories: [root_key],     source: [PRG-6, ADV-3]}
+    - {n: 4, title: "Certificates and signatures on approved algorithms",  categories: [leaf_key, intermediate_key, signature, browser_trust, trust, revocation_info], source: [PRG-6, ADV-4]}
+    - {n: 5, title: "PQC enabled, no non-PQC defaults left on",            categories: [key_exchange], endpoint_only: true, source: [PRG-6, ADV-5]}
+    - {n: 6, title: "Mitigation needed",                                   derive: mitigation,         source: [PRG-6, ADV-6]}
+
+# ---------------------------------------------------------------- Grade summary (Phase 3d, plan §6)
+# One sentence under the grade, built only from these phrases, remedy actions and grade letters
+# (owner's approval G68, D-123). The rules that choose among them are in summary.go.
+summary:
+  aplus:
+    endpoint:
+      cnsa2: "Matches the CNSA 2.0 TLS profile in every point QuantumSSL checks: TLS 1.3, MLKEM1024, AES-256-GCM and ML-DSA-87 only"
+      nist: "Post-quantum throughout: TLS 1.3 only, ML-KEM key exchange, AES-256-GCM and post-quantum signatures"
+    certificate:
+      cnsa2: "Every key and signature in the chain is ML-DSA-87, and the chain is trusted"
+      nist: "Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted"
+  # "Not A+ because …", and the report's "A+: Not awarded: …" line.
+  requirements:
+    grade_is_a_without_caps: {cnsa2: "a rule capped the grade", nist: "a rule capped the grade"}
+    tls13_only: {cnsa2: "a TLS version other than 1.3 is accepted", nist: "a TLS version other than 1.3 is accepted"}
+    every_accepted_group_scores_100: {cnsa2: "a key exchange group other than MLKEM1024 is accepted", nist: "a key exchange group below ML-KEM-768 strength is accepted"}
+    every_cipher_is_aes256gcm: {cnsa2: "a cipher other than AES-256-GCM is accepted", nist: "a cipher other than AES-256-GCM is accepted"}
+    leaf_and_every_chain_signature_score_100: {cnsa2: "a key or signature in the chain is not ML-DSA-87", nist: "a key or signature in the chain is not post-quantum"}
+    chain_trust_determined: {cnsa2: "the chain's trust could not be determined", nist: "the chain's trust could not be determined"}
+    nothing_unknown: {cnsa2: "some items could not be checked", nist: "some items could not be checked"}
+  # "Graded on score: {subject} {status phrase}".
+  subjects:
+    protocol: "a protocol version"
+    key_exchange: "a key exchange group"
+    cipher: "a cipher"
+    early_data: "0-RTT (early data)"
+    leaf_key: "the leaf key"
+    intermediate_key: "an intermediate key"
+    signature: "a signature in the chain"
+    root_key: "the root of trust"
+    browser_trust: "a CA key"
+    trust: "the chain's trust"
+    revocation_info: "revocation information"
+  status_phrases:
+    WEAK: {cnsa2: "is not approved under CNSA 2.0 or CNSA 1.0", nist: "is not NIST-approved"}
+    INTERIM: {cnsa2: "is CNSA 1.0, allowed only as an interim measure", nist: "is allowed for now but not post-quantum"}
+    PQC_NON_PROFILE: {cnsa2: "is post-quantum but not CNSA 2.0", nist: "is post-quantum but not a NIST standard"}
+    UNKNOWN: {cnsa2: "could not be classified", nist: "could not be classified"}
+  # Findings QuantumSSL builds itself, by their remedy: the phrase replaces subject + status.
+  issues:
+    early-data-off: "the server offers 0-RTT (early data)"
+    early-data-check: "0-RTT (early data) could not be checked"
+    p256-ca-public: "a CA in the chain has an ECDSA P-256 key"
+    p256-ca-private-cnsa2: "a CA in the chain has an ECDSA P-256 key"
+    p256-ca-private-nist: "a CA in the chain has an ECDSA P-256 key"
+    trust-untrusted: "the chain does not validate"
+    trust-issuer-missing: "the chain's trust could not be determined"
+    trust-unverifiable: "the chain's trust could not be determined"
+    root-unknown: "the root of trust is not known"
+    revocation-url: "the certificate names no OCSP or CRL location"
+  # The top finding: worst status first (rules.yaml status_severity), then this order (the
+  # advisory's: TLS before PKI), then the findings' order.
+  category_order: [key_exchange, protocol, cipher, early_data, leaf_key, intermediate_key, signature, root_key, browser_trust, trust, revocation_info]
+  source: [PRG-4, PRG-6, DEC]

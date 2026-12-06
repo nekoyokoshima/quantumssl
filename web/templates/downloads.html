@@ -1,0 +1,49 @@
+{{/* Downloads (plan 3c §6.5). */}}{{define "content"}}
+<div class="stack-close">
+{{template "breadcrumb" "Downloads"}}
+<h1>Downloads</h1>
+{{with .Data}}{{with .Version}}<p class="meta">Version {{.}}.</p>{{end}}{{end}}
+</div>
+{{with .Data}}
+{{if .Empty}}<section class="card" aria-labelledby="h-none"><h2 id="h-none">Nothing to download yet</h2><p>No downloads are available on this server yet.</p></section>{{else}}
+<section class="card" aria-labelledby="h-bin"><h2 id="h-bin">QuantumSSL command-line tool</h2>
+<div class="table-wrap" role="region" tabindex="0" aria-label="One archive per operating system and processor"><table class="data-table download-list">
+<caption>One archive per operating system and processor</caption>
+<thead><tr><th scope="col">System</th><th scope="col">Processor</th><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA-256</th><th scope="col">Checksum</th></tr></thead>
+<tbody>{{range .Targets}}<tr class="download-{{.OS}}"><td>{{osName .OS}}</td><td>{{.Arch}}</td>
+{{with .File}}<td class="mono"><a href="/downloads/{{.Name}}" download>{{.Name}}</a></td><td class="nowrap">{{bytes .Size}}</td><td class="mono hash">{{.SHA256}}</td><td>{{checksumText .Checksum}}</td>
+{{else}}<td colspan="4" class="meta">{{if .Withdrawn}}Not available: the file does not match checksums.txt{{else}}Not published{{end}}</td>{{end}}</tr>{{end}}</tbody>
+</table></div>
+</section>
+{{template "filegroup" (group "Checksums and signatures" "h-sums" .Checksums)}}
+{{template "filegroup" (group "Software bills of materials" "h-sbom" .SBOMs)}}
+{{template "filegroup" (group "Changes" "h-changes" .Changelog)}}
+{{template "filegroup" (group "Other files" "h-other" .Other)}}
+{{if .Truncated}}<p class="meta">Only the first 200 files are listed.</p>{{end}}
+{{if .Version}}<section class="card" aria-labelledby="h-start"><h2 id="h-start">Quick start</h2>
+{{if .HasLinux}}<h3>Linux</h3>
+<p>Download the archive for your processor and checksums.txt into one folder, then:</p>
+<pre><code>sha256sum -c --ignore-missing checksums.txt
+tar -xzf quantumssl_{{.Version}}_linux_amd64.tar.gz
+./quantumssl version</code></pre>{{end}}
+{{if .HasMac}}<h3>macOS</h3>
+<p>Download the archive for your processor (arm64 for Apple silicon) and checksums.txt, then:</p>
+<pre><code>shasum -a 256 -c --ignore-missing checksums.txt
+tar -xzf quantumssl_{{.Version}}_darwin_arm64.tar.gz
+./quantumssl version</code></pre>{{end}}
+{{if .HasWindows}}<h3>Windows (PowerShell)</h3>
+<p>Download the archive and checksums.txt, compare the hash with the line for the file in checksums.txt, then unpack:</p>
+<pre><code>(Get-FileHash .\quantumssl_{{.Version}}_windows_amd64.zip -Algorithm SHA256).Hash
+Expand-Archive .\quantumssl_{{.Version}}_windows_amd64.zip
+.\quantumssl_{{.Version}}_windows_amd64\quantumssl.exe version</code></pre>{{end}}
+{{if .Signed}}<h3>Check the signature</h3>
+<p>With cosign and the published public key (the exact command is fixed with the first signed release):</p>
+<pre><code>cosign verify-blob --key cosign.pub --signature checksums.txt.sig checksums.txt</code></pre>{{end}}
+</section>{{end}}
+{{end}}
+{{with .DockerImage}}<section class="card" aria-labelledby="h-docker"><h2 id="h-docker">Container image</h2>
+<pre><code>docker pull {{.}}</code></pre></section>{{end}}
+{{end}}
+{{end}}
+{{define "filegroup"}}{{if .Files}}<section class="card" aria-labelledby="{{.ID}}"><h2 id="{{.ID}}">{{.Title}}</h2>
+<ul class="lines download-list">{{range .Files}}<li><a class="mono" href="/downloads/{{.Name}}" download>{{.Name}}</a> <span class="meta">({{bytes .Size}}){{with .SHA256}}, SHA-256 <span class="mono hash">{{.}}</span>{{end}}{{if ne $.ID "h-sums"}}, {{checksumText .Checksum}}{{end}}</span></li>{{end}}</ul></section>{{end}}{{end}}

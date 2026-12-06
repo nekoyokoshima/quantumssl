@@ -1,0 +1,3 @@
+{{/* A card (plan 3c §4): a section with its heading. The argument is card ID title; the content
+goes between cardopen and cardclose. */}}{{define "cardopen"}}<section class="card" aria-labelledby="{{.ID}}"><h2 id="{{.ID}}">{{.Title}}</h2>{{end}}
+{{define "cardclose"}}</section>{{end}}

@@ -1,0 +1,31 @@
+{{/* A scan's page (plan 3c §5.2, §5.3): the title block with the actions, then the status, the
+failure or the result. */}}{{define "scripts"}}<script src="/static/copy.js" defer></script>{{end}}
+{{define "content"}}
+{{with .Data}}{{$s := .Scan}}{{$r := .Result}}
+<div class="split-end">
+<div class="stack-close title-block">
+{{if eq $s.Kind "cert"}}{{template "breadcrumb" "Certificate result"}}{{else}}{{template "breadcrumb" "TLS result"}}{{end}}
+<h1 class="heading-mono">{{if and (eq $s.Kind "cert") $r}}{{if $r.LeafName}}{{untrusted $r.LeafName}}{{else}}{{untrusted $s.Target}}{{end}}{{else}}{{untrusted $s.Target}}{{if $s.Port}}:{{$s.Port}}{{end}}{{end}}</h1>
+<p class="meta">{{if and (eq $s.Kind "cert") $r}}{{$r.CertCount}} {{if eq $r.CertCount 1}}certificate{{else}}certificates{{end}}. {{end}}{{if eq $s.Status "done"}}Graded against {{profile $s.Profile}}.{{else}}Profile: {{profile $s.Profile}}.{{end}}{{with $s.SNI}} SNI {{untrusted .}}.{{end}}{{with $s.StartTLS}} STARTTLS {{.}}.{{end}}
+{{if eq $s.Status "done"}}{{if eq $s.Kind "cert"}}Graded{{else}}Scanned{{end}} {{when $s.FinishedAt}}{{with .Age}}, {{.}} ago{{end}}.{{else}}Queued {{when $s.CreatedAt}}.{{end}}</p>
+<p class="meta">Permalink: <a id="permalink" class="mono" href="/scans/{{$s.ID}}">/scans/{{$s.ID}}</a></p>
+</div>
+<div class="row result-actions" id="result-actions">
+{{if eq $s.Kind "tls"}}<form method="post" action="/scans/{{$s.ID}}/rescan">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{template "challenge" $}}
+<button type="submit" class="btn-primary">Scan again</button>
+</form>{{end}}
+{{if eq $s.Status "done"}}{{template "reportlinks" $s.ID}}{{end}}
+</div>
+</div>
+{{if .Expires}}{{template "noticeopen" (notice "info" "status")}}<p>This result is not kept: it is not offered to anyone looking up this host, and it is deleted in {{.Expires}}.</p>{{template "noticeclose"}}{{end}}
+{{if eq $s.Status "done"}}
+{{with $r}}{{if .Record}}<div id="scan-record" hidden data-id="{{$s.ID}}" data-host="{{$s.Target}}" data-port="{{$s.Port}}" data-profile="{{$s.Profile}}" data-grade="{{$s.Grade}}" data-time="{{rfc3339 $s.FinishedAt}}"></div>{{end}}{{template "result" .}}{{end}}
+{{else if eq $s.Status "error"}}
+{{template "noticeopen" (notice "error" "alert")}}<p>{{$s.Error}}</p>{{template "noticeclose"}}
+{{else}}
+{{template "status" $s}}
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,256 @@
+# QuantumSSL remedies: what to change to clear a finding, cap or inspection hit (SPEC §14 row 3d).
+#
+# Wording approved by the owner on 6 December 2026: docs/plans/remedies-review.md (DECISIONS D-123).
+# Loaded with rules.yaml and versioned by its rules_version.
+#
+# - A remedy is shown as: do + (": " + why) + "." The grade summary uses `do` only ("…; first, <do>").
+# - `do` starts with a verb, has no full stop, and claims no more than its sources say.
+# - `{name}` is the item's name from QuantumSSL's own tables (protocol, group, cipher or hash); it
+#   is never filled from server or certificate text.
+# - Key remedies have three wordings: leaf (the server certificate), ca (an intermediate's key, or a
+#   signature a CA made) and root (the root of trust). `why` and `source` at the top apply to every
+#   position unless the position sets its own.
+# - rules.yaml rows name a remedy per profile; Go names the remedies of the findings it builds
+#   itself; rating.yaml names the remedies of caps and inspection rows. Source keys are rules.yaml's.
+# - The loader rejects unknown fields, unknown source keys, missing texts and dangling IDs.
+
+remedies:
+  # ---------------------------------------------------------------- Protocols
+  proto-off: {do: "Turn off {name}", source: [ADV-2]}
+  tls12-cnsa2: {do: "Enable TLS 1.3 and keep TLS 1.2 only where TLS 1.3 is not possible", why: "TLS 1.2 must then follow CNSA 1.0", source: [ADV-2, RFC9151, CNSA-TLS]}
+  tls12-nist: {do: "Enable TLS 1.3 and keep TLS 1.2 only where TLS 1.3 is not possible", why: "agencies must support TLS 1.3 by 2 January 2030", source: [ADV-2, IR8547-4]}
+
+  # ---------------------------------------------------------------- Key exchange: named groups
+  grp-hybrid-cnsa2: {do: "Offer MLKEM1024 too", why: "the advisory allows this hybrid, but the CNSA 2.0 TLS profile accepts only MLKEM1024", source: [ADV-2, RFC10024, CNSA-TLS]}
+  grp-mlkem1024: {do: "Offer MLKEM1024", why: "the CNSA 2.0 TLS profile accepts only pure ML-KEM-1024", source: [ADV-T1, CNSA-TLS]}
+  grp-kyber-cnsa2: {do: "Remove {name} and offer MLKEM1024 instead", why: "the draft group is pre-standard Kyber, not ML-KEM", source: [FAQ-7, RFC10024]}
+  grp-kyber-nist: {do: "Remove {name} and offer X25519MLKEM768 instead", why: "the draft group is pre-standard Kyber, not ML-KEM", source: [FAQ-7, RFC10024, IR8547-TLS]}
+  grp-replace-cnsa2: {do: "Enable MLKEM1024, then remove {name}", why: "the advisory says not to leave non-PQC defaults in place", source: [ADV-2, ADV-5, CNSA-TLS]}
+  grp-replace-nist: {do: "Enable X25519MLKEM768 and prefer it, then plan to remove {name}", why: "NIST deprecates classical key exchange after 2030", source: [IR8547, IR8547-TLS, ADV-5]}
+  grp-remove-curve: {do: "Remove {name} from the key exchange list", why: "the advisory does not approve curves other than P-384 and P-521", source: [ADV-1, ADV-2]}
+  grp-remove-ffdhe-cnsa2: {do: "Remove {name} from the key exchange list", why: "CNSA 1.0 needs DH of at least 3072 bits", source: [ADV-T2]}
+
+  # ---------------------------------------------------------------- Key exchange: TLS 1.2 kinds
+  kex-rsa-plan-cnsa2: {do: "Plan to remove the TLS_RSA_WITH_* suites", why: "RSA key transport is CNSA 1.0 only", source: [ADV-T2, RFC9151, ADV-6]}
+  kex-rsa-plan-nist: {do: "Plan to remove the TLS_RSA_WITH_* suites", why: "NIST deprecates RSA key transport after 2030", source: [IR8547]}
+  kex-rsa-remove-cnsa2: {do: "Remove the TLS_RSA_WITH_* suites", why: "CNSA 1.0 needs RSA of at least 3072 bits", source: [ADV-T2]}
+  kex-rsa-remove-nist: {do: "Remove the TLS_RSA_WITH_* suites", why: "NIST needs at least 112-bit strength", source: [IR8547]}
+  kex-dhe-replace-cnsa2: {do: "Enable MLKEM1024 in TLS 1.3, then remove the DHE suites", why: "the advisory says not to leave non-PQC defaults in place", source: [ADV-2, ADV-5, RFC9151]}
+  kex-dhe-replace-nist: {do: "Enable X25519MLKEM768 in TLS 1.3 and prefer it, then plan to remove the DHE suites", why: "NIST deprecates classical key exchange after 2030", source: [IR8547, IR8547-TLS, ADV-5]}
+  kex-dhe-small-cnsa2: {do: "Remove the DHE suites, or use a DH group of at least 3072 bits", why: "CNSA 1.0 needs DH of at least 3072 bits", source: [ADV-T2, RFC9151]}
+  kex-dhe-small-nist: {do: "Remove the DHE suites, or use a DH group of at least 2048 bits", why: "NIST needs at least 112-bit strength", source: [IR8547]}
+  kex-rfc5114: {do: "Remove the RFC 5114 DH groups", why: "the advisory names these (IKE groups 22 to 24) for removal", source: [ADV-2, RFC5114]}
+  kex-other-curve: {do: "Remove this curve from the key exchange list", why: "the advisory does not approve curves other than P-384 and P-521", source: [ADV-1]}
+  kex-anon: {do: "Remove the anonymous cipher suites", source: [ADV-2]}
+  kex-export: {do: "Remove the export cipher suites", source: [ADV-2]}
+  kex-null: {do: "Remove the cipher suites with NULL key exchange", source: [ADV-2]}
+  kex-weak-key: {do: "Generate a new server key and reissue the certificate", why: "this key is known to be weak", source: [ADV-1, PRG-2.1]}
+
+  # ---------------------------------------------------------------- Ciphers
+  cipher-gcm-cnsa2: {do: "Replace the {name} suites with AES-256-GCM", why: "the CNSA TLS profiles allow only GCM", source: [ADV-T1, RFC9151, CNSA-TLS]}
+  cipher-remove-cnsa2: {do: "Remove the {name} suites", why: "CNSA requires AES with 256-bit keys", source: [ADV-T1]}
+  cipher-ascon-cnsa2: {do: "Remove the {name} suites", why: "NSA will not add Ascon to CNSA", source: [FAQ-27]}
+  cipher-remove-nist: {do: "Remove the {name} suites", why: "{name} is not a NIST-approved cipher", source: [IR8547]}
+  cipher-3des-nist: {do: "Remove the {name} suites", why: "NIST disallows 112-bit encryption in 2030", source: [IR8547]}
+  cipher-null: {do: "Remove the {name} suites", why: "they do not encrypt", source: [ADV-T1, PRG-3.5]}
+
+  # ---------------------------------------------------------------- Signatures made with RSA or ECDSA (by hash)
+  sig-sha2-plan-cnsa2: {do: "Use a CA that signs with SHA-384 or SHA-512, and plan ML-DSA-87", why: "CNSA approves only SHA-384 and SHA-512", source: [ADV-T1, ADV-T2]}
+  sig-sha3-cnsa2: {do: "Use a CA that signs with SHA-384 or SHA-512", why: "CNSA allows SHA-3 only inside hardware integrity checks", source: [ADV-T1, FAQ-14]}
+  sig-sha2-cnsa2: {do: "Use a CA that signs with SHA-384 or SHA-512", why: "CNSA approves only SHA-384 and SHA-512", source: [ADV-T1, ADV-T2]}
+  sig-sha224-nist: {do: "Use a CA that signs with SHA-256 or stronger", why: "NIST disallows 112-bit strength in 2030", source: [IR8547]}
+  sig-sha1-nist: {do: "Use a CA that signs with SHA-256 or stronger", why: "SHA-1 has under 80 bits of collision strength", source: [IR8547]}
+  sig-md-nist: {do: "Use a CA that signs with SHA-256 or stronger", source: [IR8547]}
+
+  # ---------------------------------------------------------------- Certificate keys (leaf, ca, root)
+  key-mldsa-param-cnsa2:
+    why: "CNSA 2.0 allows no other ML-DSA parameter set"
+    source: [ADV-T1, CNSA-TLS]
+    leaf: {do: "Reissue the certificate with ML-DSA-87"}
+    ca: {do: "Use a CA that signs with ML-DSA-87"}
+    root: {do: "Use an ML-DSA-87 root of trust"}
+  key-hashmldsa-cnsa2:
+    why: "CNSA 2.0 does not allow HashML-DSA"
+    source: [FAQ-15]
+    leaf: {do: "Reissue the certificate with pure ML-DSA-87"}
+    ca: {do: "Use a CA that signs with pure ML-DSA-87"}
+    root: {do: "Use a pure ML-DSA-87 root of trust"}
+  key-slhdsa-cnsa2:
+    why: "SLH-DSA is not approved for national security systems"
+    source: [FAQ-11]
+    leaf: {do: "Reissue the certificate with ML-DSA-87"}
+    ca: {do: "Use a CA that signs with ML-DSA-87"}
+    root: {do: "Use an ML-DSA-87 root of trust"}
+  key-hashbased-cnsa2:
+    why: "CNSA 2.0 allows LMS and XMSS only for software and firmware signing"
+    source: [ADV-T1, FAQ-11]
+    leaf: {do: "Reissue the certificate with ML-DSA-87"}
+    ca: {do: "Use a CA that signs with ML-DSA-87"}
+    root: {do: "Use an ML-DSA-87 root of trust"}
+  key-composite-cnsa2:
+    why: "NSA expects a separate post-quantum PKI, not several algorithms in one certificate"
+    source: [FAQ-30]
+    leaf: {do: "Reissue the certificate with ML-DSA-87 alone"}
+    ca: {do: "Use a CA that signs with ML-DSA-87 alone"}
+    root: {do: "Use a root of trust with ML-DSA-87 alone"}
+  key-composite-nist:
+    why: "composite ML-DSA is still an IETF draft"
+    source: [COMPOSITE, DEC]   # D-016, D-123
+    leaf: {do: "Plan to move to ML-DSA alone if your clients cannot verify composite signatures"}
+    ca: {do: "Plan to move to a CA that signs with ML-DSA alone if your clients cannot verify composite signatures"}
+    root: {do: "Plan a root of trust with ML-DSA alone if your clients cannot verify composite signatures"}
+  key-mlkem-cnsa2:
+    why: "ML-KEM is for key establishment, not signatures"
+    source: [ADV-T1]
+    leaf: {do: "Put a signature key such as ML-DSA-87 in the certificate"}
+    ca: {do: "Use a CA whose certificate has a signature key"}
+    root: {do: "Use a root of trust with a signature key"}
+  key-mlkem-nist:
+    why: "ML-KEM is for key establishment, not signatures"
+    source: [ADV-T1]
+    leaf: {do: "Put a signature key such as ML-DSA in the certificate"}
+    ca: {do: "Use a CA whose certificate has a signature key"}
+    root: {do: "Use a root of trust with a signature key"}
+  key-interim-cnsa2:
+    source: [ADV-3, ADV-4, ADV-T1]
+    leaf: {do: "Plan to reissue the certificate with ML-DSA-87 when your CA offers it"}
+    ca: {do: "Plan to move to a CA that signs with ML-DSA-87"}
+    root: {do: "Plan an ML-DSA-87 root of trust"}
+  key-interim-nist:
+    why: "NIST deprecates RSA, ECDSA and EdDSA signatures after 2030"
+    source: [IR8547]
+    leaf: {do: "Plan to reissue the certificate with ML-DSA"}
+    ca: {do: "Plan to move to a CA that signs with ML-DSA"}
+    root: {do: "Plan a post-quantum root of trust, such as ML-DSA", source: [IR8547, ADV-3]}
+  key-rsa2048-nist:
+    why: "NIST deprecates RSA, ECDSA and EdDSA signatures after 2030"
+    source: [IR8547]
+    leaf: {do: "Plan to reissue the certificate with ML-DSA"}
+    ca: {do: "Plan to move to a CA that signs with ML-DSA"}
+    root: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory keeps RSA 2048 roots for legacy support only", source: [ADV-3]}
+  key-p256-nist:
+    why: "NIST deprecates RSA, ECDSA and EdDSA signatures after 2030"
+    source: [IR8547]
+    leaf: {do: "Move the server key off ECDSA P-256, and plan ML-DSA", why: "Chrome strongly encourages it", source: [CHROME-P256, IR8547]}
+    ca: {do: "Plan to move to a CA that signs with ML-DSA"}
+    root: {do: "Plan a post-quantum root of trust, such as ML-DSA", source: [IR8547, ADV-3]}
+  key-rsa-small-cnsa2:
+    why: "CNSA 1.0 needs RSA of at least 3072 bits"
+    source: [ADV-T2, ADV-T1, ADV-4]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory keeps RSA 2048 roots for legacy support only", source: [ADV-3]}
+  key-rsa-tiny-cnsa2:
+    why: "CNSA 1.0 needs RSA of at least 3072 bits"
+    source: [ADV-T2]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", why: "RSA below 2048 bits is not approved", source: [ADV-3]}
+  key-rsa-tiny-nist:
+    why: "NIST needs at least 112-bit strength"
+    source: [IR8547]
+    leaf: {do: "Reissue the certificate with ML-DSA, or with RSA 2048 or larger for now"}
+    ca: {do: "Use a CA that signs with ML-DSA, or with RSA 2048 or larger for now"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", why: "RSA below 2048 bits is not approved", source: [ADV-3]}
+  key-curve-cnsa2:
+    why: "the advisory does not approve curves other than P-384 and P-521"
+    source: [ADV-1, ADV-T2, ADV-4]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory sets that as the base for roots", source: [ADV-3]}
+  key-eddsa-cnsa2:
+    why: "the advisory does not approve EdDSA"
+    source: [ADV-1, ADV-T2, ADV-4]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory sets that as the base for roots", source: [ADV-3]}
+  key-dsa-cnsa2:
+    why: "the advisory does not approve DSA"
+    source: [ADV-1, ADV-T2]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", source: [ADV-3]}
+  key-dsa-nist:
+    why: "the advisory does not approve DSA"
+    source: [ADV-1, IR8547]
+    leaf: {do: "Reissue the certificate with ML-DSA, or with RSA or ECDSA for now"}
+    ca: {do: "Use a CA that signs with ML-DSA, or with RSA or ECDSA for now"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", source: [ADV-3]}
+  key-ec-other-cnsa2:
+    why: "the advisory does not approve curves other than P-384 and P-521"
+    source: [ADV-1, ADV-T2, ADV-4]
+    leaf: {do: "Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87"}
+    ca: {do: "Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", why: "this curve is not approved", source: [ADV-3]}
+  key-ec-other-nist:
+    why: "this curve is not approved"
+    source: [ADV-1, IR8547]
+    leaf: {do: "Reissue the certificate with ML-DSA, or with ECDSA P-256 or larger for now"}
+    ca: {do: "Use a CA that signs with ML-DSA, or with ECDSA P-256 or larger for now"}
+    root: {do: "Replace this root of trust with an RSA 3072 or P-384 root", source: [ADV-3]}
+  key-weak:
+    source: [ADV-1, PRG-2.1]
+    leaf: {do: "Generate a new key pair and reissue the certificate", why: "this key is known to be weak"}
+    ca: {do: "Use a different CA", why: "this CA's key is known to be weak"}
+    root: {do: "Replace this root of trust", why: "its key is known to be weak"}
+
+  # ---------------------------------------------------------------- Findings QuantumSSL builds itself (IDs named in Go)
+  early-data-off: {do: "Turn off 0-RTT (early data)", why: "the CNSA 2.0 TLS profile forbids it", source: [CNSA-TLS]}
+  early-data-check: {do: "Check that 0-RTT (early data) is turned off", why: "QuantumSSL could not tell", source: [CNSA-TLS]}
+  p256-ca-public: {do: "Get a certificate from a CA that does not use an ECDSA P-256 key", why: "Chrome suggests a CNSA 1.0 one (P-384 or RSA 3072 or larger)", source: [CHROME-P256]}
+  p256-ca-private-cnsa2: {do: "Move this private CA to P-384 or RSA 3072 or larger", why: "the advisory does not approve P-256", source: [ADV-1, ADV-T2]}
+  p256-ca-private-nist: {do: "Plan to move this private CA off ECDSA P-256", why: "Chrome's rule covers only public roots today, but other clients may follow", source: [CHROME-P256]}
+  trust-untrusted: {do: "Serve a chain that ends at a trusted root", why: "for a private CA, add its root as a trust anchor", source: [PRG-2.1]}
+  trust-issuer-missing: {do: "Supply the full chain, or the root as a trust anchor", why: "QuantumSSL needs it to check trust", source: [PRG-5]}
+  trust-unverifiable: {do: "Check this chain with a tool that supports its signature algorithm", why: "QuantumSSL cannot verify it yet", source: [DEC]}   # D-056
+  root-unknown: {do: "Supply the full chain, or the root as a trust anchor", source: [PRG-5]}
+  revocation-url: {do: "Get a certificate that names an OCSP responder or a CRL distribution point", why: "the CNSA 2.0 TLS profile requires revocation information", source: [CNSA-TLS]}
+  unknown-protocol: {do: "Turn off this protocol unless you can confirm it is approved for this profile", source: [ADV-5]}
+  unknown-group: {do: "Remove this group unless you can confirm it is approved for this profile", why: "QuantumSSL could not classify it", source: [ADV-1, ADV-5]}
+  unknown-cipher: {do: "Remove this cipher unless you can confirm it is approved for this profile", why: "QuantumSSL could not classify it", source: [ADV-1, ADV-5]}
+  unknown-key: {do: "Confirm that this key's algorithm is approved for this profile", why: "QuantumSSL could not classify it", source: [ADV-1, ADV-4]}
+  unknown-signature: {do: "Confirm that this signature algorithm is approved for this profile", why: "QuantumSSL could not classify it", source: [ADV-1, ADV-4]}
+
+  # ---------------------------------------------------------------- Caps and certificate inspection (IDs named in rating.yaml)
+  cap-r1: {do: "Turn off SSL 2.0 and SSL 3.0", source: [ADV-2, PRG-4]}
+  cap-r2: {do: "Remove the anonymous, NULL and export cipher suites", source: [ADV-2, PRG-4]}
+  cap-r3: {do: "Turn off TLS 1.0 and TLS 1.1", why: "the advisory accepts TLS 1.3, or TLS 1.2 where TLS 1.3 is not possible", source: [ADV-2]}
+  cap-r4: {do: "Remove the RC4 and 3DES cipher suites", source: [ADV-T1, IR8547]}
+  cap-r5: {do: "Remove the weak curves and deprecated DH groups from the key exchange list", source: [ADV-2]}
+  cap-r6-cnsa2: {do: "Enable MLKEM1024 key exchange in TLS 1.3", why: "the advisory also allows the SecP384r1MLKEM1024 hybrid", source: [ADV-2, CNSA-TLS, RFC10024]}
+  cap-r6-nist: {do: "Enable post-quantum key exchange in TLS 1.3, such as X25519MLKEM768", why: "NIST names hybrid key exchange in TLS 1.3 as a near-term path", source: [IR8547-TLS, RFC10024]}
+  cap-r7: {do: "Remove the classical-only key exchange groups", why: "the advisory says not to leave non-PQC defaults in place", source: [ADV-5]}
+  cap-r8-cnsa2: {do: "Offer MLKEM1024", why: "CNSA 2.0 requires ML-KEM-1024, and the advisory also allows SecP384r1MLKEM1024", source: [ADV-2, ADV-T1, CNSA-TLS]}
+  cap-r8-nist: {do: "Offer ML-KEM-768 or stronger", why: "NIST recommends ML-KEM-768 as the default", source: [IR8547-TLS]}
+  cap-r9-cnsa2: {do: "Reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87", why: "the advisory does not approve DSA, EdDSA or other curves", source: [ADV-1, ADV-T2, ADV-4]}
+  cap-r9-nist: {do: "Reissue the leaf and intermediate certificates with ML-DSA, or with RSA or ECDSA on a NIST curve for now", source: [ADV-1, IR8547]}
+  cap-r10-cnsa2: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory sets that as the base for roots", source: [ADV-3]}
+  cap-r10-nist: {do: "Move to a root of trust with an RSA 3072 or P-384 key", why: "the advisory keeps RSA 2048 roots for legacy support only", source: [ADV-3]}
+  cap-r11: {do: "Replace this root of trust with an RSA 3072 or P-384 root", source: [ADV-3]}
+  cap-r12-cnsa2: {do: "Enable TLS 1.3", why: "post-quantum key exchange and the CNSA 2.0 TLS profile need it", source: [ADV-2, CNSA-TLS, RFC10024]}
+  cap-r12-nist: {do: "Enable TLS 1.3", why: "agencies must support it by 2 January 2030, and post-quantum key exchange needs it", source: [IR8547-4, RFC10024]}
+  ci-mismatch: {do: "Serve a certificate that names this host", source: [PRG-2.1, SSL-CI]}
+  ci-sha-cnsa2: {do: "Use a CA that signs with SHA-384 or SHA-512", source: [PRG-2.1, ADV-T1]}
+  ci-sha-nist: {do: "Use a CA that signs with SHA-256 or stronger", source: [PRG-2.1, IR8547]}
+  ci-notyet: {do: "Serve a certificate whose validity period has started", source: [PRG-2.1, SSL-CI]}
+  ci-expired: {do: "Renew the certificate", source: [PRG-2.1, SSL-CI]}
+  ci-revoked: {do: "Replace the revoked certificate", source: [PRG-2.1, SSL-CI]}
+  ci-weakkey-cnsa2: {do: "Generate a new key pair of at least RSA 3072 or P-384 and reissue the certificate", source: [PRG-2.1, ADV-T2]}
+  ci-weakkey-nist: {do: "Generate a new key pair of at least RSA 2048 or P-256 and reissue the certificate", source: [PRG-2.1, IR8547]}
+
+# The mitigation plan's proposed path and interim option (advisory §6; G64). Plain lines, not sentences.
+plan:
+  tls:
+    text: {cnsa2: "Reconfigure TLS: TLS 1.3, ML-KEM-1024, AES-256-GCM, remove classical-only groups",
+           nist: "Reconfigure TLS: TLS 1.3, ML-KEM key exchange such as X25519MLKEM768 preferred, AES-GCM; plan to remove classical-only groups"}
+    source: [ADV-2, ADV-5, CNSA-TLS, IR8547-TLS]
+  pki:
+    text: {cnsa2: "Reissue certificates from a post-quantum CA (ML-DSA-87)", nist: "Reissue certificates from a post-quantum CA (ML-DSA or SLH-DSA)"}
+    source: [ADV-3, ADV-4, ADV-T1, IR8547]
+  unknown:
+    text: {cnsa2: "Complete the assessment (some items are Unknown)", nist: "Complete the assessment (some items are Unknown)"}
+    source: [PRG-6]
+  interim:
+    text: {cnsa2: "CNSA 1.0 (P-384, RSA >= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).",
+           nist: "CNSA 1.0 (P-384, RSA >= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6)."}
+    source: [ADV-6]

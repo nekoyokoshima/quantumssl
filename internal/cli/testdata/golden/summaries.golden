@@ -1,0 +1,116 @@
+cnsa2 dsa.pem
+  E Graded on score: a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
+cnsa2 ed25519.pem
+  D Graded on score: a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
+cnsa2 expired.pem
+  F Fails because the certificate has expired (C without this); first, renew the certificate.
+cnsa2 hostile.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+cnsa2 md5.pem
+  F Fails because a certificate in the chain is signed with MD2 or MD5; first, use a CA that signs with SHA-384 or SHA-512.
+cnsa2 mldsa44.pem
+  A Not A+ because a key or signature in the chain is not ML-DSA-87; first, reissue the certificate with ML-DSA-87.
+cnsa2 mldsa65.pem
+  A Not A+ because a key or signature in the chain is not ML-DSA-87; first, reissue the certificate with ML-DSA-87.
+cnsa2 mldsa87-chain.p7b
+  A+ Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+cnsa2 mldsa87-leaf-only.pem
+  A Not A+ because the chain's trust could not be determined; first, supply the full chain, or the root as a trust anchor.
+cnsa2 mldsa87-leaf.der
+  A Not A+ because the chain's trust could not be determined; first, supply the full chain, or the root as a trust anchor.
+cnsa2 mldsa87.pem
+  A+ Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+cnsa2 norevocation.pem
+  C Graded on score: the leaf key is CNSA 1.0, allowed only as an interim measure; first, get a certificate that names an OCSP responder or a CRL distribution point.
+cnsa2 notyetvalid.pem
+  F Fails because the certificate is not yet valid (C without this); first, serve a certificate whose validity period has started.
+cnsa2 p256-intermediate.pem
+  D Graded on score: a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
+cnsa2 p256-leaf-rsa-ca.pem
+  D Graded on score: a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
+cnsa2 p256-root.pem
+  D Graded on score: the root of trust is below RSA 3072 or P-384; first, move to a root of trust with an RSA 3072 or P-384 key.
+cnsa2 p256.pem
+  D Graded on score: a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
+cnsa2 p384.pem
+  C Graded on score: the leaf key is CNSA 1.0, allowed only as an interim measure; first, plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+cnsa2 p521.pem
+  C Graded on score: the leaf key is CNSA 1.0, allowed only as an interim measure; first, plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+cnsa2 root-mldsa87-ca.pem
+  A+ Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+cnsa2 rsa1024.pem
+  F Fails because a key in the chain is too small or known to be weak; first, generate a new key pair of at least RSA 3072 or P-384 and reissue the certificate.
+cnsa2 rsa2048.pem
+  D Graded on score: the leaf key is not approved under CNSA 2.0 or CNSA 1.0; first, reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87.
+cnsa2 rsa3072.pem
+  C Graded on score: the leaf key is CNSA 1.0, allowed only as an interim measure; first, plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+cnsa2 rsa4096.pem
+  C Graded on score: the leaf key is CNSA 1.0, allowed only as an interim measure; first, plan to reissue the certificate with ML-DSA-87 when your CA offers it.
+cnsa2 selfsigned.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+cnsa2 sha1.pem
+  T Not trusted because a certificate below the root is signed with SHA-1 (E without this); first, use a CA that signs with SHA-384 or SHA-512.
+cnsa2 slhdsa.pem
+  A Not A+ because a key or signature in the chain is not ML-DSA-87; first, reissue the certificate with ML-DSA-87.
+cnsa2 unicode.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+cnsa2 unknownca.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+nist dsa.pem
+  E Graded on score: a certificate in the chain uses DSA or a curve that is not a NIST curve; first, reissue the leaf and intermediate certificates with ML-DSA, or with RSA or ECDSA on a NIST curve for now.
+nist ed25519.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist expired.pem
+  F Fails because the certificate has expired (C without this); first, renew the certificate.
+nist hostile.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+nist md5.pem
+  F Fails because a certificate in the chain is signed with MD2 or MD5; first, use a CA that signs with SHA-256 or stronger.
+nist mldsa44.pem
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist mldsa65.pem
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist mldsa87-chain.p7b
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist mldsa87-leaf-only.pem
+  A Not A+ because the chain's trust could not be determined; first, supply the full chain, or the root as a trust anchor.
+nist mldsa87-leaf.der
+  A Not A+ because the chain's trust could not be determined; first, supply the full chain, or the root as a trust anchor.
+nist mldsa87.pem
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist norevocation.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, get a certificate that names an OCSP responder or a CRL distribution point.
+nist notyetvalid.pem
+  F Fails because the certificate is not yet valid (C without this); first, serve a certificate whose validity period has started.
+nist p256-intermediate.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to move this private CA off ECDSA P-256.
+nist p256-leaf-rsa-ca.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, move the server key off ECDSA P-256, and plan ML-DSA.
+nist p256-root.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to move this private CA off ECDSA P-256.
+nist p256.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, move the server key off ECDSA P-256, and plan ML-DSA.
+nist p384.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist p521.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist root-mldsa87-ca.pem
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist rsa1024.pem
+  F Fails because a key in the chain is too small or known to be weak; first, generate a new key pair of at least RSA 2048 or P-256 and reissue the certificate.
+nist rsa2048.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist rsa3072.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist rsa4096.pem
+  C Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA.
+nist selfsigned.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+nist sha1.pem
+  T Not trusted because a certificate below the root is signed with SHA-1 (E without this); first, use a CA that signs with SHA-256 or stronger.
+nist slhdsa.pem
+  A+ Every key and signature in the chain is post-quantum and NIST-approved, and the chain is trusted.
+nist unicode.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.
+nist unknownca.pem
+  T Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root.

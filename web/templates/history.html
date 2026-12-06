@@ -1,0 +1,31 @@
+{{/* History (plan 3b §9.1; plan 3c §6.2; owner's final review: the target is the link, no link
+column, the SNI and STARTTLS column only when a row has one, everything fits at 1280 px). */}}{{define "content"}}
+{{with .Data}}
+<div class="stack-close">
+{{if .Admin}}<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/admin">Administration</a> / <span aria-current="page">Full history</span></nav>{{else}}{{template "breadcrumb" "History"}}{{end}}
+<h1>{{if .Admin}}Full history{{else}}History{{end}}</h1>
+</div>
+{{template "filters" .}}
+<section class="card" aria-labelledby="h-results">
+<div class="split"><h2 id="h-results">Results</h2><p class="meta">Download this list (at most 10,000 rows): <a href="{{.ExportURL "csv"}}" download>CSV</a>, <a href="{{.ExportURL "json"}}" download>JSON</a></p></div>
+{{if .Rows}}{{$sni := .ShowSNI}}<div class="table-wrap" role="region" tabindex="0" aria-label="Results, newest first"><table class="data-table">
+<caption class="visually-hidden">Results, newest first</caption>
+<thead><tr><th scope="col">Queued</th><th scope="col">Target</th>{{if $sni}}<th scope="col">SNI and STARTTLS</th>{{end}}<th scope="col">Kind</th><th scope="col">Profile</th><th scope="col">Grade</th><th scope="col">Score</th><th scope="col">Baseline</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+<td class="nowrap">{{when .CreatedAt}}</td>
+<td class="mono"><a href="/scans/{{.ID}}">{{untrusted .Target}}{{if .Port}}:{{.Port}}{{end}}</a></td>
+{{if $sni}}<td>{{with .SNI}}SNI <span class="mono">{{untrusted .}}</span>{{end}}{{with .StartTLS}} STARTTLS {{.}}{{end}}</td>{{end}}
+<td class="nowrap">{{if eq .Kind "cert"}}Certificate{{else}}TLS{{end}}</td>
+<td class="nowrap">{{profile .Profile}}</td>
+<td class="nowrap">{{if .Grade}}{{template "gradechip" .Grade}}{{else}}<span class="meta">Not graded</span>{{end}}</td>
+<td class="mono">{{score .Score}}</td>
+<td>{{.BaselineGrade}}</td>
+<td>{{if eq .Source "cli"}}CLI{{else}}Portal{{end}}</td>
+<td class="nowrap">{{scanStatus .Status}}</td>
+</tr>{{end}}</tbody>
+</table></div>
+{{template "pager" .Pager}}
+{{else}}<p>No results match these filters. <a href="{{.Base}}">Clear filters</a></p>{{end}}
+</section>
+{{end}}
+{{end}}

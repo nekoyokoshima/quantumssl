@@ -1,0 +1,89 @@
+# One light job per code push, plus the build check on main. Nothing runs when only documents
+# change. `make check` before pushing runs the same commands as `light`.
+# tools/workflowcheck enforces the rules for these files (pinned actions, permissions, limits).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "cmd/**"
+      - "internal/**"
+      - "web/**"
+      - "brand/**"
+      - "tools/**"
+      - "testenv/**"
+      - "deploy/**"
+      - ".github/workflows/**"
+      - "go.mod"
+      - "go.sum"
+      - "Makefile"
+      - "Dockerfile"
+      - ".goreleaser.yaml"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD_PARTY_NOTICES.md"
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_IMAGE: golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+
+jobs:
+  light:
+    name: Lint and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/ci/gomod
+            ~/ci/gobuild
+          key: light-go1.27.4-${{ hashFiles('go.sum', 'tools/go.sum') }}
+      # The modules are downloaded first; then everything runs with no network at all, so a test
+      # that tries to connect anywhere, or to ask a real DNS resolver, fails.
+      - name: Download the Go modules
+        run: |
+          mkdir -p ~/ci/gomod ~/ci/gobuild
+          docker run --rm -v "$PWD":/src -w /src -v ~/ci/gomod:/go/pkg/mod "$GO_IMAGE" \
+            sh -c 'go mod download && cd tools && go mod download'
+      - name: make check, without network
+        run: |
+          docker run --rm --network none -v "$PWD":/src -w /src \
+            -v ~/ci/gomod:/go/pkg/mod -v ~/ci/gobuild:/root/.cache/go-build \
+            -e GOFLAGS=-buildvcs=false -e GOPROXY=off "$GO_IMAGE" make check
+
+  build-check:
+    name: Cross-compile six targets and vulnerability check
+    needs: light
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/ci/gomod
+            ~/ci/gobuild
+          key: build-go1.27.4-${{ hashFiles('go.sum', 'tools/go.sum') }}
+      - name: make build-check
+        run: |
+          mkdir -p ~/ci/gomod ~/ci/gobuild
+          docker run --rm -v "$PWD":/src -w /src \
+            -v ~/ci/gomod:/go/pkg/mod -v ~/ci/gobuild:/root/.cache/go-build \
+            -e GOFLAGS=-buildvcs=false "$GO_IMAGE" make build-check

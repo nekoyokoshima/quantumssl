@@ -1,0 +1,3 @@
+{{/* The grade badge and the small grade chip (plan 3c §4). The argument is a grade string. The
+grade is always text; the colour (brand table, via gradeClass) is the second signal. */}}{{define "badge"}}{{if .}}<div class="badge grade-{{gradeClass .}}"><span class="badge-label">Grade</span><span class="badge-letter">{{.}}</span></div>{{else}}<div class="badge grade-none"><span class="badge-label">Not graded</span></div>{{end}}{{end}}
+{{define "gradechip"}}<span class="chip chip-grade grade-{{gradeClass .}}">{{if .}}{{.}}{{else}}none{{end}}</span>{{end}}

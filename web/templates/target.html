@@ -1,0 +1,48 @@
+{{/* One host and port over time (plan 3b §9.2; plan 3c §6.3). */}}{{define "scripts"}}<script src="/static/chart.umd.min.js" defer></script>
+<script src="/static/trend.js" defer></script>{{end}}
+{{define "content"}}
+{{with .Data}}{{$t := .Target}}
+<div class="stack-close">
+{{template "breadcrumb" "History of a host"}}
+<h1 class="heading-mono">{{untrusted $t.Label}}:{{$t.Port}}</h1>
+</div>
+{{with .Latest}}<section class="card" aria-labelledby="h-latest">
+<h2 id="h-latest">Latest result</h2>
+<div class="row latest">{{template "gradechip" .Grade}}<span>Graded against {{profile .Profile}}, finished {{when .FinishedAt}}.</span><a href="/scans/{{.ID}}">Open the result</a></div>
+<form method="post" action="/scans/{{.ID}}/rescan">
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+{{template "challenge" $}}
+<button type="submit" class="btn-primary">Scan again</button>
+</form>
+</section>{{end}}
+{{with .Trend}}<section class="card" aria-labelledby="h-trend">
+<h2 id="h-trend">Score over time</h2>
+<div id="trend-chart" class="trend-chart" data-label="Score over time for {{$t.Host}}:{{$t.Port}}. The table below has the same data."></div>
+<div class="table-wrap" role="region" tabindex="0" aria-label="Graded results, oldest first"><table id="trend" class="data-table">
+<caption>Graded results, oldest first</caption>
+<thead><tr><th scope="col">Finished</th><th scope="col">Profile</th><th scope="col">Grade</th><th scope="col">Score</th></tr></thead>
+<tbody>{{range .}}<tr data-time="{{rfc3339 .FinishedAt}}" data-series="{{profile .Profile}}" data-grade="{{.Grade}}" data-score="{{.Score}}"><td class="nowrap">{{when .FinishedAt}}</td><td>{{profile .Profile}}</td><td>{{template "gradechip" .Grade}}</td><td class="mono">{{.Score}}</td></tr>{{end}}</tbody>
+</table></div>
+</section>{{end}}
+<section class="card" aria-labelledby="h-results">
+<h2 id="h-results">Results</h2>
+{{if .Compare}}<form class="stack" method="get" action="/compare">{{end}}
+<div class="table-wrap" role="region" tabindex="0" aria-label="Results for this host and port, newest first"><table class="data-table">
+<caption class="visually-hidden">Results for this host and port, newest first</caption>
+{{$sni := .ShowSNI}}<thead><tr>{{if .Compare}}<th scope="col">Before</th><th scope="col">After</th>{{end}}<th scope="col">Queued</th>{{if $sni}}<th scope="col">SNI and STARTTLS</th>{{end}}<th scope="col">Profile</th><th scope="col">Grade</th><th scope="col">Score</th><th scope="col">Status</th></tr></thead>
+<tbody>{{range .Rows}}<tr>
+{{if $.Data.Compare}}{{if and (eq .Status "done") .Grade}}<td><label for="a-{{.ID}}" class="check"><input type="radio" id="a-{{.ID}}" name="a" value="{{.ID}}"><span class="visually-hidden">Before</span></label></td><td><label for="b-{{.ID}}" class="check"><input type="radio" id="b-{{.ID}}" name="b" value="{{.ID}}"><span class="visually-hidden">After</span></label></td>{{else}}<td></td><td></td>{{end}}{{end}}
+<td class="nowrap"><a href="/scans/{{.ID}}">{{when .CreatedAt}}</a></td>
+{{if $sni}}<td>{{with .SNI}}SNI <span class="mono">{{untrusted .}}</span>{{end}}{{with .StartTLS}} STARTTLS {{.}}{{end}}</td>{{end}}
+<td class="nowrap">{{profile .Profile}}</td>
+<td class="nowrap">{{if .Grade}}{{template "gradechip" .Grade}}{{else}}<span class="meta">Not graded</span>{{end}}</td>
+<td class="mono">{{score .Score}}</td>
+<td class="nowrap">{{scanStatus .Status}}</td>
+</tr>{{end}}</tbody>
+</table></div>
+{{if .Compare}}<div><button type="submit" class="btn-secondary">Compare the two results</button></div>
+</form>{{end}}
+{{template "pager" .Pager}}
+</section>
+{{end}}
+{{end}}

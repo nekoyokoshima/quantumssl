@@ -1,0 +1,2 @@
+{{/* The grade and score change of a comparison (plan 3b §9.4; plan 3c §6.4): never colour alone,
+the change is text and the score change is signed. The argument is a report.Comparison. */}}{{define "gradechange"}}<p class="row grade-change"><span>Grade:</span>{{template "gradechip" .Before.Grade}}<span>to</span>{{template "gradechip" .After.Grade}}<span>Score change: <span class="{{deltaClass .ScoreChange}}">{{.ScoreChange}}</span>. Leaf certificate {{if .LeafChanged}}changed{{else}}unchanged{{end}}.</span></p>{{end}}

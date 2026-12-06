@@ -1,0 +1,4 @@
+{{/* Notices (plan 3c §4): info (petrol-tint), warning (the R15 Chrome warning, with its chip) and
+error (failed scans, refused files). The argument is notice kind role [label]; the content goes
+between noticeopen and noticeclose. */}}{{define "noticeopen"}}<div class="notice notice-{{.Kind}}"{{with .Role}} role="{{.}}"{{end}}>{{with .Label}}{{if eq $.Kind "warning"}}<span class="chip r15-warning">{{.}}</span>{{else}}<strong class="notice-label">{{.}}</strong>{{end}}{{end}}<div>{{end}}
+{{define "noticeclose"}}</div></div>{{end}}

@@ -1,0 +1,140 @@
+{{/* The home page (plan 3c §5.1, mockup home.dc.html). */}}{{define "frameclass"}}page-wide-gaps{{end}}
+{{define "content"}}
+{{with .Data}}
+<section id="scan" class="cols cols-stretch" aria-labelledby="h-scan">
+<div class="col-wide stack hero">
+<h1 id="h-scan" class="title">Is your server ready for post-quantum TLS?</h1>
+<p class="lead">Type a host name. QuantumSSL checks its key exchange, certificates and ciphers against NSA CNSA 2.0 and NIST post-quantum guidance, gives it a grade, and lists what it found and the deadlines that apply.</p>
+{{if .Restricted}}{{template "noticeopen" (notice "info" "status")}}<p>Scans are currently limited to selected domains.</p>{{template "noticeclose"}}{{end}}
+{{if .Disabled}}{{template "noticeopen" (notice "info" "status")}}<p>Portal scans are disabled until an administrator sets QUANTUMSSL_ALLOWED_TARGETS.</p>{{template "noticeclose"}}{{else}}
+<form class="card scan-form" method="post" action="/scans">
+{{template "errorsummary" .ScanErrors}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<div class="scan-row">
+<div class="field scan-host">
+<label for="host">Host name</label>
+<input id="host" name="host" class="mono input-large" required maxlength="253" autocomplete="off" spellcheck="false"{{with .Form.Host}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "host" $.Errors)}}>
+{{template "fielderror" (fieldErr "host" $.Errors)}}
+</div>
+<div class="field scan-port">
+<label for="port">Port</label>
+<select id="port" name="port" class="mono input-large"{{template "invalid" (fieldErr "port" $.Errors)}}>{{range .Ports}}<option{{if eq . $.Data.Port}} selected{{end}}>{{.}}</option>{{end}}</select>
+{{template "fielderror" (fieldErr "port" $.Errors)}}
+</div>
+<button type="submit" class="btn-primary btn-large">Scan</button>
+</div>
+<fieldset id="profile" class="radio-row"{{template "invalid" (fieldErr "profile" $.Errors)}}>
+<legend>Grade against</legend>
+<label for="profile-nist" class="check"><input type="radio" id="profile-nist" name="profile" value="nist"{{if eq .Form.Profile "nist"}} checked{{end}}>NIST guidance</label>
+<label for="profile-cnsa2" class="check"><input type="radio" id="profile-cnsa2" name="profile" value="cnsa2"{{if eq .Form.Profile "cnsa2"}} checked{{end}}>CNSA 2.0 (stricter)</label>
+{{template "fielderror" (fieldErr "profile" $.Errors)}}
+</fieldset>
+<details class="disclosure"{{if .Form.Open .ScanErrors}} open{{end}}>
+<summary>More options</summary>
+<div class="stack disclosure-body">
+<div class="field">
+<label for="sni">SNI (optional)</label>
+<input id="sni" name="sni" class="mono" maxlength="253" autocomplete="off" spellcheck="false"{{with .Form.SNI}} value="{{.}}"{{end}}{{with (fieldErr "sni" $.Errors).Msg}} aria-invalid="true" aria-describedby="sni-error sni-help"{{else}} aria-describedby="sni-help"{{end}}>
+<p id="sni-help" class="meta">The server name to send, when it differs from the host name.</p>
+{{template "fielderror" (fieldErr "sni" $.Errors)}}
+</div>
+<div class="field">
+<label for="starttls">STARTTLS</label>
+<select id="starttls" name="starttls"{{with (fieldErr "starttls" $.Errors).Msg}} aria-invalid="true" aria-describedby="starttls-error starttls-help"{{else}} aria-describedby="starttls-help"{{end}}><option value="">None</option>{{range startTLSOptions}}<option value="{{.Value}}"{{if eq .Value $.Data.Form.StartTLS}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+<p id="starttls-help" class="meta">For mail, directory and database servers: choose the port that offers STARTTLS above.</p>
+{{template "fielderror" (fieldErr "starttls" $.Errors)}}
+</div>
+{{if $.Public}}<div class="field">
+<label for="donotkeep" class="check"><input type="checkbox" id="donotkeep" name="donotkeep" value="on" aria-describedby="donotkeep-help"{{if .Form.DoNotKeep}} checked{{end}}>Do not keep this result</label>
+<p id="donotkeep-help" class="meta">The result is shown to you, is not offered to anyone looking up this host, and is deleted after one hour.</p>
+</div>{{end}}
+</div>
+</details>
+{{template "challenge" $}}
+<p class="meta">{{if $.Public}}Public host names only. A result less than {{.CacheFor}} old is shown again; use Scan again on the result for a new one.{{else}}Only hosts on this server's allowed list can be scanned.{{end}}</p>
+</form>{{end}}
+</div>
+<aside class="col-narrow lattice weights-panel" aria-labelledby="h-weights">
+<div class="card">
+<h2 id="h-weights" class="card-title">What the grade weighs</h2>
+<dl class="weights">{{range .Weights}}<dt>{{.Name}}</dt><dd><meter min="0" max="{{$.Data.MaxWeight}}" value="{{.Percent}}" aria-hidden="true">{{.Percent}}%</meter></dd><dd class="mono">{{.Percent}}%</dd>{{end}}</dl>
+<ul class="grade-scale plain-list" aria-label="Grade scale">{{range .Grades}}<li>{{template "gradechip" .}}</li>{{end}}</ul>
+<p class="meta">Caps can lower a grade, for example a CA key that Chrome will stop trusting. Each one is explained on the result.</p>
+</div>
+</aside>
+</section>
+
+<section id="deadlines" class="stack" aria-labelledby="h-dl">
+<div class="split"><h2 id="h-dl">Deadlines</h2><p class="meta">Counted from today, {{.Today}}</p></div>
+<ol class="deadline-list">{{range $i, $d := .Upcoming}}{{template "deadline" (deadlineItem $d (eq $i 0))}}{{end}}</ol>
+{{if gt (len .Deadlines) (len .Upcoming)}}<details class="disclosure">
+<summary>Show all {{len .Deadlines}} deadlines</summary>
+<ol class="deadline-list">{{range $i, $d := .Deadlines}}{{template "deadline" (deadlineItem $d (eq $i $.Data.Next))}}{{end}}</ol>
+</details>{{end}}
+</section>
+
+<section class="card lookup" aria-labelledby="h-lookup">
+<h2 id="h-lookup" class="card-title">Look up the latest result for a host</h2>
+{{template "errorsummary" .LookupErrors}}
+<form class="scan-row" method="get" action="/lookup">
+<div class="field scan-host">
+<label for="lhost">Host name</label>
+<input id="lhost" name="host" class="mono" required maxlength="253" autocomplete="off" spellcheck="false"{{with .Form.LookupHost}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "lhost" $.Errors)}}>
+{{template "fielderror" (fieldErr "lhost" $.Errors)}}
+</div>
+<div class="field scan-port">
+<label for="lport">Port</label>
+<input id="lport" name="port" class="mono" inputmode="numeric" maxlength="5" placeholder="443"{{with .Form.LookupPort}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "lport" $.Errors)}}>
+{{template "fielderror" (fieldErr "lport" $.Errors)}}
+</div>
+<button type="submit" class="btn-secondary">Look up</button>
+</form>
+<p class="meta">Shows the latest stored result without scanning the host.</p>
+</section>
+
+<div class="cols cols-stretch">
+<section id="cert" class="card col-half" aria-labelledby="h-upload">
+<h2 id="h-upload">Grade a certificate</h2>
+<p class="lead">Upload a certificate or chain (PEM, DER or PKCS#7, up to 1 MiB and 10 certificates). Files that contain a private key are refused and never read.</p>
+<form class="stack" method="post" action="/certs" enctype="multipart/form-data">
+{{template "errorsummary" .UploadErrors}}
+<input type="hidden" name="csrf" value="{{$.CSRF}}">
+<div class="drop">
+<label for="file">Certificate file</label>
+<input id="file" name="file" type="file" required{{template "invalid" (fieldErr "file" $.Errors)}}>
+{{template "fielderror" (fieldErr "file" $.Errors)}}
+</div>
+<details class="disclosure"{{if .Form.UploadOpen .UploadErrors}} open{{end}}>
+<summary>More options</summary>
+<div class="stack disclosure-body">
+<div class="field">
+<label for="hostname">Host name to check (optional)</label>
+<input id="hostname" name="hostname" class="mono" maxlength="253" autocomplete="off" spellcheck="false"{{with .Form.UploadHost}} value="{{.}}"{{end}}{{template "invalid" (fieldErr "hostname" $.Errors)}}>
+{{template "fielderror" (fieldErr "hostname" $.Errors)}}
+</div>
+<fieldset id="uprofile" class="radio-row"{{template "invalid" (fieldErr "uprofile" $.Errors)}}>
+<legend>Grade against</legend>
+<label for="uprofile-nist" class="check"><input type="radio" id="uprofile-nist" name="profile" value="nist"{{if eq .Form.UploadProfile "nist"}} checked{{end}}>NIST guidance</label>
+<label for="uprofile-cnsa2" class="check"><input type="radio" id="uprofile-cnsa2" name="profile" value="cnsa2"{{if eq .Form.UploadProfile "cnsa2"}} checked{{end}}>CNSA 2.0 (stricter)</label>
+{{template "fielderror" (fieldErr "uprofile" $.Errors)}}
+</fieldset>
+</div>
+</details>
+{{if $.Public}}<label for="save" class="check"><input type="checkbox" id="save" name="save" value="on"{{if .Form.Save}} checked{{end}}>Create a shareable link (otherwise nothing is stored)</label>
+{{else}}<label for="save" class="check"><input type="checkbox" id="save" name="save" value="on"{{if .Form.Save}} checked{{end}}>Save to history</label>{{end}}
+{{template "challenge" $}}
+<div><button type="submit" class="btn-secondary">Grade certificate</button></div>
+</form>
+</section>
+
+<section class="card col-half" aria-labelledby="h-recent">
+<h2 id="h-recent">{{if $.Public}}Your recent scans{{else}}Recent scans{{end}}</h2>
+{{if $.Public}}<div id="recent" data-empty="Scans you run in this browser are listed here."><noscript><p class="meta">Your recent scans are listed here when JavaScript is on.</p></noscript></div>
+<p class="meta">Kept only in this browser.</p>
+{{else}}{{if .Recent}}<ul class="rows recent-list">{{range .Recent}}<li>{{if eq .Status "done"}}{{template "gradechip" .Grade}}{{else if eq .Status "error"}}<span class="chip chip-grade scan-failed">Failed</span>{{else}}<span class="chip chip-grade grade-none">{{if eq .Status "running"}}Running{{else}}Queued{{end}}</span>{{end}}<a class="mono recent-target" href="/scans/{{.ID}}">{{untrusted .Target}}{{if .Port}}:{{.Port}}{{end}}</a><span class="meta">{{profile .Profile}}, {{when .CreatedAt}}</span></li>{{end}}</ul>
+{{else}}<p>No scans yet. Scan a host above to see it here.</p>{{end}}{{end}}
+</section>
+</div>
+{{end}}
+{{end}}
+{{define "deadline"}}<li{{if .Next}} class="next"{{end}}>{{if .Next}}<span class="label-next">Next deadline</span>{{end}}<strong>{{.D.Display}}</strong><span class="meta">{{.D.Relative}}</span><span>{{.D.Title}}</span><span class="meta mono">{{.D.Authority}}</span></li>{{end}}

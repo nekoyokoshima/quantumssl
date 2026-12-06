@@ -1,0 +1,36 @@
+# Build output
+/dist/
+# make screens output: committed only when the owner asks for a review
+/screens/
+/bin/
+/quantumssl
+/quantumssl.exe
+*.test
+coverage.out
+coverage.html
+
+# Local data and secrets (never commit)
+.env
+.env.*
+!.env.example
+/data/
+*.p12
+*.pfx
+*.key
+*-key.pem
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Test and coverage output
+cover.out
+test-results/
+
+# testenv PKI: generated per run, contains private keys (never commit)
+/testenv/pki/
+
+# The documents live in their own private repository (CLAUDE.md), never here
+/docs/
+/spec/

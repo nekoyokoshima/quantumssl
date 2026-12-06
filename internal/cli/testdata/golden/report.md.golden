@@ -1,0 +1,328 @@
+# QuantumSSL report
+
+| | |
+|---|---|
+| Profile | CNSA 2.0 |
+| Tool | QuantumSSL dev |
+| Rules version | 1.5.0 |
+| Rating version | 1.3.0 |
+| Source | CLI |
+| Generated | 2026-12-04T12:00:00Z |
+
+Assessed as of 2026-12-04T12:00:00Z.
+
+> Advisory output, not a compliance certification.
+
+## `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`
+
+| | |
+|---|---|
+| Input | `../certs/testdata/certs/mldsa87.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **A+** | 100 | A | same | certificate-only grade |
+
+Every key and signature in the chain is ML-DSA-87, and the chain is trusted.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 100 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+No cap applied.
+
+A+: Awarded.
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Pass | Leaf key: 1 item; Intermediate key: 1 item; Signature: 2 items; Root key: 1 item; Trust: 1 item; Revocation information: 1 item |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Pass | ML-DSA-87 (`CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures`): Pass |
+| 4 | Certificates and signatures on approved algorithms | Pass | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`): Pass; ML-DSA-87: Pass; ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`: Pass; ML-DSA-87 on `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures`: Pass; certificate chain: Pass; revocation information: Pass |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Pass | No mitigation needed |
+
+### Findings
+
+| Action | Category | Item | Status | Detail | Source | Deadline |
+|---|---|---|---|---|---|---|
+| 4 | Leaf key | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`) | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Intermediate key | ML-DSA-87 | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Signature | ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Signature | ML-DSA-87 on `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 3 | Root key | ML-DSA-87 (`CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures`) | Pass |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06; NSA PP-26-4956 §3 and footnote 3 |  |
+| 4 | Trust | certificate chain | Pass | Chain validates to `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` (--ca-bundle ../certs/testdata/certs/roots.pem) | QuantumSSL rating guide §2.1 |  |
+| 4 | Revocation information | revocation information | Pass | Leaf certificate carries a CRL distribution point or OCSP URL | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Certificate chain
+
+Trust: Trusted. Anchor: `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` (--ca-bundle ../certs/testdata/certs/roots.pem).
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 | `mldsa87.quantumssl.test` | 4516d60895babbcccccb6d5ea9e8c1b2464a5e7c0182558618cb8966bdf613fa |
+| 1 | intermediate | `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 |  | 04b60544fe54280c31b12696468dd4836a8bfe584c24caf3a641aeb29b35a4d2 |
+| 2 | root | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 |  | ae1e89574559226c2c4ccd5a0e59cb0158a14b03a2544f810881c279d692ea66 |
+
+## `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures`
+
+| | |
+|---|---|
+| Input | `../certs/testdata/certs/rsa2048.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **D** | 40 | D | same | certificate-only grade |
+
+Graded on score: the leaf key is not approved under CNSA 2.0 or CNSA 1.0; first, reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 40 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+No cap applied.
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Pass | Leaf key: 1 item; Intermediate key: 1 item; Signature: 2 items; Root key: 1 item; Trust: 1 item; Revocation information: 1 item |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Interim | RSA 4096 (`CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures`): Interim |
+| 4 | Certificates and signatures on approved algorithms | Weak | RSA 2048 (`CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures`): Weak; RSA 2048: Weak; sha256WithRSAEncryption on `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures`: Weak; sha256WithRSAEncryption on `CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures`: Weak; certificate chain: Pass; revocation information: Pass |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Weak | Mitigation needed: yes |
+
+#### Mitigation plan
+
+Affected algorithms:
+
+- RSA 2048 (`CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures`) (Weak)
+- RSA 2048 (Weak)
+- sha256WithRSAEncryption on `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures` (Weak)
+- sha256WithRSAEncryption on `CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures` (Weak)
+- RSA 4096 (`CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures`) (Interim)
+
+Proposed path:
+
+- Reissue certificates from a post-quantum CA (ML-DSA-87)
+
+Interim option: CNSA 1.0 (P-384, RSA &gt;= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+
+### Findings
+
+| Action | Category | Item | Status | Detail | What to do | Source | Deadline |
+|---|---|---|---|---|---|---|---|
+| 4 | Leaf key | RSA 2048 (`CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures`) | Weak |  | Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87: CNSA 1.0 needs RSA of at least 3072 bits. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 §4 | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Intermediate key | RSA 2048 | Weak |  | Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87: CNSA 1.0 needs RSA of at least 3072 bits. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 §4 | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Signature | sha256WithRSAEncryption on `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures` | Weak |  | Use a CA that signs with SHA-384 or SHA-512, and plan ML-DSA-87: CNSA approves only SHA-384 and SHA-512. | NSA PP-26-4956 Appendix Table I; NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table II (CNSA 1.0) | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Signature | sha256WithRSAEncryption on `CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures` | Weak |  | Use a CA that signs with SHA-384 or SHA-512, and plan ML-DSA-87: CNSA approves only SHA-384 and SHA-512. | NSA PP-26-4956 Appendix Table I; NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table II (CNSA 1.0) | 1 January 2027 (CNSSP 15, in 28 days) |
+| 3 | Root key | RSA 4096 (`CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures`) | Interim | From 2027 no new NSS product should have a burned-in root of trust that relies on a non-quantum-resistant primitive (CNSA 2.0 FAQ p.24). CNSA 1.0 only: allowed as an interim measure; include in the mitigation plan (advisory §6). | Plan an ML-DSA-87 root of trust. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026); NSA PP-26-4956 §3 and footnote 3. What to do also draws on: NSA PP-26-4956 §4; NSA PP-26-4956 Appendix Table I | 2027 (CNSSP 15, in 28 days) |
+| 4 | Trust | certificate chain | Pass | Chain validates to `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` (--ca-bundle ../certs/testdata/certs/roots.pem) |  | QuantumSSL rating guide §2.1 |  |
+| 4 | Revocation information | revocation information | Pass | Leaf certificate carries a CRL distribution point or OCSP URL |  | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Deadlines that apply
+
+| Date | Authority | Deadline | When | Note |
+|---|---|---|---|---|
+| 1 January 2027 | CNSSP 15 | CNSA 2.0 required in all new NSS acquisitions; new deployments expected to comply | in 28 days |  |
+| 2027 | CNSSP 15 | No new NSS product should have a burned-in root of trust relying on a non-quantum-resistant primitive | in 28 days |  |
+| 31 December 2030 | CNSSP 15 | NSS equipment and services that cannot support CNSA 2.0 must be phased out (unless granted an exception) | in 4 years |  |
+| 31 December 2031 | CNSSP 15 | CNSA 2.0 algorithms mandated for full quantum resistance in NSS | in 5 years |  |
+
+### Certificate chain
+
+Trust: Trusted. Anchor: `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` (--ca-bundle ../certs/testdata/certs/roots.pem).
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=rsa2048.quantumssl.test,O=QuantumSSL test fixtures` | `CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures` | RSA 2048 | sha256WithRSAEncryption | 2026-01-01 | 2036-01-01 | `rsa2048.quantumssl.test` | a37201b37f9f608c81da6859727c16cebc98381c5463f13b9d8d6db551bbb8c8 |
+| 1 | intermediate | `CN=QuantumSSL test intermediate rsa2048,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` | RSA 2048 | sha256WithRSAEncryption | 2026-01-01 | 2036-01-01 |  | f2d10ab686515f7e89d951f6d18a70342c705bc7bd878f389124217833fa2aaa |
+| 2 | root | `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` | RSA 4096 | sha256WithRSAEncryption | 2026-01-01 | 2036-01-01 |  | 87e05946c88a86ceaefc042ec429d13076f53d836a5e35fca8d52d36d59334c7 |
+
+## `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`
+
+| | |
+|---|---|
+| Input | `../certs/testdata/certs/mldsa87-leaf-only.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **A** | 100 | A | same | certificate-only grade |
+
+Not A+ because the chain's trust could not be determined; first, supply the full chain, or the root as a trust anchor.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 100 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+No cap applied.
+
+A+: Not awarded: the chain's trust could not be determined; some items could not be checked.
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Unknown | Leaf key: 1 item; Signature: 1 item; Root key: 1 item; Trust: 1 item; Revocation information: 1 item; Some items could not be classified (Unknown) |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Unknown | root of trust: Unknown |
+| 4 | Certificates and signatures on approved algorithms | Unknown | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`): Pass; ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`: Pass; certificate chain: Unknown; revocation information: Pass |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Unknown | Mitigation needed: yes |
+
+#### Mitigation plan
+
+Proposed path:
+
+- Complete the assessment (some items are Unknown)
+
+Interim option: CNSA 1.0 (P-384, RSA &gt;= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+
+### Findings
+
+| Action | Category | Item | Status | Detail | What to do | Source | Deadline |
+|---|---|---|---|---|---|---|---|
+| 4 | Leaf key | ML-DSA-87 (`CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures`) | Pass |  |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 4 | Signature | ML-DSA-87 on `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | Pass |  |  | NSA PP-26-4956 Appendix Table I; draft-becker-cnsa2-tls-profile-06 |  |
+| 3 | Root key | root of trust | Unknown | The root of trust is not known | Supply the full chain, or the root as a trust anchor. | What to do also draws on: QuantumSSL rating guide §5 |  |
+| 4 | Trust | certificate chain | Unknown | Trust could not be determined: only the leaf was supplied; its issuer `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` is not available | Supply the full chain, or the root as a trust anchor: QuantumSSL needs it to check trust. | QuantumSSL rating guide §2.1. What to do also draws on: QuantumSSL rating guide §5 |  |
+| 4 | Revocation information | revocation information | Pass | Leaf certificate carries a CRL distribution point or OCSP URL |  | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Certificate chain
+
+Trust: Issuer missing. only the leaf was supplied; its issuer `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` is not available
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=mldsa87.quantumssl.test,O=QuantumSSL test fixtures` | `CN=QuantumSSL test intermediate mldsa87,O=QuantumSSL test fixtures` | ML-DSA-87 | ML-DSA-87 | 2026-01-01 | 2036-01-01 | `mldsa87.quantumssl.test` | 4516d60895babbcccccb6d5ea9e8c1b2464a5e7c0182558618cb8966bdf613fa |
+
+Note: Only the leaf certificate was supplied, so its chain and trust could not be assessed. Upload the full chain (leaf and intermediates) for a complete result.
+
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+
+## `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`
+
+| | |
+|---|---|
+| Input | `../certs/testdata/certs/sha1.pem` |
+| Kind | Certificates |
+| Certificate subject | `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` |
+
+### Grade
+
+| Grade | Score | Table 1 | If trusted | Kind |
+|---|---|---|---|---|
+| **T** | 20 | E | E | certificate-only grade |
+
+Not trusted because a certificate below the root is signed with SHA-1 (E without this); first, use a CA that signs with SHA-384 or SHA-512.
+
+### Categories
+
+| Category | Score | Weight | Method |
+|---|---|---|---|
+| Authentication | 20 | 100% | lowest of leaf key and weakest signature |
+
+### Caps and the A+ rule
+
+| Rule | Effect | Reason | Evidence | What to do | Source |
+|---|---|---|---|---|---|
+| CI-SHA1 | Inspection: T | SHA-1 signature in the chain (below the root) | sha1WithRSAEncryption on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` | Use a CA that signs with SHA-384 or SHA-512. | QuantumSSL rating guide §2.1. What to do also draws on: NSA PP-26-4956 Appendix Table I |
+
+### Advisory checklist
+
+| Action | Title | Status | Evidence |
+|---|---|---|---|
+| 1 | Inventory cryptography use | Unknown | Leaf key: 1 item; Intermediate key: 1 item; Signature: 2 items; Root key: 1 item; Trust: 1 item; Revocation information: 1 item; Some items could not be classified (Unknown) |
+| 2 | TLS 1.3 with an approved profile | Not applicable | Not applicable to a certificate upload |
+| 3 | PQC CAs and roots of trust | Unknown | root of trust: Unknown |
+| 4 | Certificates and signatures on approved algorithms | Weak | RSA 2048 (`CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`): Weak; RSA 2048: Weak; sha1WithRSAEncryption on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`: Weak; sha1WithRSAEncryption on `CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures`: Weak; certificate chain: Unknown; revocation information: Pass |
+| 5 | PQC enabled, no non-PQC defaults left on | Not applicable | Not applicable to a certificate upload |
+| 6 | Mitigation needed | Weak | Mitigation needed: yes |
+
+#### Mitigation plan
+
+Affected algorithms:
+
+- RSA 2048 (`CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`) (Weak)
+- RSA 2048 (Weak)
+- sha1WithRSAEncryption on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` (Weak)
+- sha1WithRSAEncryption on `CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures` (Weak)
+
+Proposed path:
+
+- Reissue certificates from a post-quantum CA (ML-DSA-87)
+- Complete the assessment (some items are Unknown)
+
+Interim option: CNSA 1.0 (P-384, RSA &gt;= 3072, AES-256, SHA-384) where PQC is not yet available (advisory §6).
+
+### Findings
+
+| Action | Category | Item | Status | Detail | What to do | Source | Deadline |
+|---|---|---|---|---|---|---|---|
+| 4 | Leaf key | RSA 2048 (`CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`) | Weak |  | Reissue the certificate with a P-384 or RSA 3072 key, and plan ML-DSA-87: CNSA 1.0 needs RSA of at least 3072 bits. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 §4 | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Intermediate key | RSA 2048 | Weak |  | Use a CA whose keys are P-384 or RSA 3072 or larger, and plan ML-DSA-87: CNSA 1.0 needs RSA of at least 3072 bits. | NSA PP-26-4956 Appendix Table II (CNSA 1.0); NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 §4 | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Signature | sha1WithRSAEncryption on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` | Weak |  | Use a CA that signs with SHA-384 or SHA-512: CNSA approves only SHA-384 and SHA-512. | NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0) | 1 January 2027 (CNSSP 15, in 28 days) |
+| 4 | Signature | sha1WithRSAEncryption on `CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures` | Weak |  | Use a CA that signs with SHA-384 or SHA-512: CNSA approves only SHA-384 and SHA-512. | NIST IR 8547 final (October 2026). What to do also draws on: NSA PP-26-4956 Appendix Table I; NSA PP-26-4956 Appendix Table II (CNSA 1.0) | 1 January 2027 (CNSSP 15, in 28 days) |
+| 3 | Root key | root of trust | Unknown | The root of trust is not known | Supply the full chain, or the root as a trust anchor. | What to do also draws on: QuantumSSL rating guide §5 |  |
+| 4 | Trust | certificate chain | Unknown | Trust could not be determined: cannot verify the sha1WithRSAEncryption signature on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` | Check this chain with a tool that supports its signature algorithm: QuantumSSL cannot verify it yet. | QuantumSSL rating guide §2.1. What to do also draws on: QuantumSSL decision record |  |
+| 4 | Revocation information | revocation information | Pass | Leaf certificate carries a CRL distribution point or OCSP URL |  | draft-becker-cnsa2-tls-profile-06 |  |
+
+### Deadlines that apply
+
+| Date | Authority | Deadline | When | Note |
+|---|---|---|---|---|
+| 1 January 2027 | CNSSP 15 | CNSA 2.0 required in all new NSS acquisitions; new deployments expected to comply | in 28 days |  |
+| 31 December 2030 | CNSSP 15 | NSS equipment and services that cannot support CNSA 2.0 must be phased out (unless granted an exception) | in 4 years |  |
+| 31 December 2031 | CNSSP 15 | CNSA 2.0 algorithms mandated for full quantum resistance in NSS | in 5 years |  |
+
+### Certificate chain
+
+Trust: Cannot be verified. cannot verify the sha1WithRSAEncryption signature on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`
+
+Revocation: Not checked.
+
+| # | Position | Subject | Issuer | Key | Signature | Valid from | Valid to | SANs | SHA-256 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | leaf | `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures` | `CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures` | RSA 2048 | sha1WithRSAEncryption | 2026-01-01 | 2036-01-01 | `sha1.quantumssl.test` | 973ea8530f3f63d6f324c4524541f8c133262cb9aaa0fc8f714532e917f68cf2 |
+| 1 | intermediate | `CN=QuantumSSL test intermediate sha1,O=QuantumSSL test fixtures` | `CN=QuantumSSL test root rsa2048,O=QuantumSSL test fixtures` | RSA 2048 | sha1WithRSAEncryption | 2026-01-01 | 2036-01-01 |  | 633ab83c3174c3aaee7846e006c8f963fac2162119c17c561dda441a5a25887b |
+
+Note: Trust could not be determined: cannot verify the sha1WithRSAEncryption signature on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`
+
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+
+---
+
+Advisory output, not a compliance certification. Generated 2026-12-04T12:00:00Z.

@@ -1,0 +1,4 @@
+The root certificates in golang.org/x/crypto/x509roots/fallback are generated from Mozilla's
+certdata.txt, which is subject to the terms of the Mozilla Public License, v. 2.0. A copy of the
+MPL is available at https://mozilla.org/MPL/2.0/. The source file is available at
+https://hg.mozilla.org/projects/nss/file/tip/lib/ckfw/builtins/certdata.txt
