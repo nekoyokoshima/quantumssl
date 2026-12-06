@@ -4,7 +4,6 @@ package server
 // t.Skip was added; remove the skip together with the fix.
 
 import (
-	"bytes"
 	"context"
 	"crypto/x509"
 	"encoding/asn1"
@@ -21,29 +20,6 @@ import (
 	"github.com/nekoyokoshima/quantumssl/internal/store"
 	"github.com/nekoyokoshima/quantumssl/internal/testkeys"
 )
-
-// R5-H1 (portal path): readUploadAs runs certs.ContainsPrivateKey on every part as it is read,
-// before the CSRF check, outside the upload semaphore and its 5 s budget. An anonymous visitor in
-// public mode sends one 1 MiB file of PEM markers, without a CSRF cookie, and the request costs
-// about 36 s of CPU before the 403 (measured). The same bytes with a valid CSRF field cost the
-// same again inside gradeUpload, whose goroutine keeps its upload slot after the 5 s answer.
-func TestReview5_AnonymousUploadCostsSecondsOfCPU(t *testing.T) {
-	ts := newUploadServer(t, "QUANTUMSSL_MODE", "public")
-	unit := "\n-----BEGIN X-----\n-----END Y-----\n"
-	data := bytes.Repeat([]byte(unit), (1<<20)/len(unit))
-	b, ct := multipartBody(t, mpPart{name: "file", filename: "c.pem", data: data})
-	done := make(chan int, 1)
-	go func() {
-		resp := ts.do(req{method: http.MethodPost, path: "/certs", rawBody: b, headers: map[string]string{"Content-Type": ct}})
-		done <- resp.StatusCode
-	}()
-	select {
-	case code := <-done:
-		assert.Equal(t, http.StatusForbidden, code, "no CSRF cookie: the form has expired")
-	case <-time.After(raceSlowdown * 3 * time.Second):
-		t.Fatalf("an anonymous upload without a CSRF cookie was still being read after %d s", raceSlowdown*3)
-	}
-}
 
 // R5-M1 (portal path): a .p7b whose certificate set also carries the PKCS#8 private key is
 // graded and stored (201), not refused with the private-key message.

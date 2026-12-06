@@ -18,10 +18,10 @@ ifeq ($(shell $(GO) env GOOS),linux)
 RACE_ENV := CGO_ENABLED=1
 endif
 
-.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test covercheck build-check vuln cross fuzz generate golden screens clean \
+.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test-norace test covercheck build-check vuln cross fuzz generate golden screens clean \
 	testenv-pki testenv-up testenv-legacy testenv-down integration record
 
-check: fmt-check vet staticcheck gosec workflows notices-check tools-test test covercheck ## same as the CI light job
+check: fmt-check vet staticcheck gosec workflows notices-check tools-test test-norace test covercheck ## same as the CI light job
 
 fmt-check:
 	@out="$$(gofmt -l cmd internal web testenv tools)"; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -48,6 +48,10 @@ notices-check:
 
 tools-test:
 	$(GO) test -C tools ./...
+
+# Without the race detector: the timing tests (//go:build !race) run only here.
+test-norace:
+	$(GO) test ./...
 
 test:
 	$(RACE_ENV) $(GO) test -race -coverprofile=$(COVER) ./...

@@ -3,14 +3,12 @@ package certs
 // Phase 3c security review (review 5): properties of the private-key detector checked that hold.
 
 import (
-	"crypto/rand"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/nekoyokoshima/quantumssl/internal/testkeys"
 )
@@ -53,30 +51,6 @@ func TestReview5Props_FixturesNotKeys(t *testing.T) {
 		}
 		if ContainsPrivateKey(b) {
 			t.Errorf("%s: certificate fixture refused as a key", n)
-		}
-	}
-}
-
-// Inputs without PEM markers or nested OIDs stay fast at the portal's 1 MiB limit.
-func TestReview5Props_LinearInputs(t *testing.T) {
-	t.Parallel()
-	random := make([]byte, PortalMaxBytes)
-	if _, err := rand.Read(random); err != nil {
-		t.Fatal(err)
-	}
-	seqs := make([]byte, 0, PortalMaxBytes)
-	for len(seqs) < PortalMaxBytes-5 {
-		seqs = append(seqs, 0x30, 0x03, 0x02, 0x01, 0x00)
-	}
-	b64 := make([]byte, 0, PortalMaxBytes)
-	for len(b64) < PortalMaxBytes-5 {
-		b64 = append(b64, "QUFB\n"...)
-	}
-	for name, data := range map[string][]byte{"random": random, "tiny sequences": seqs, "one base64 run": b64} {
-		start := time.Now()
-		ContainsPrivateKey(data)
-		if d := time.Since(start); d > raceSlowdown*time.Second {
-			t.Errorf("%s: %v", name, d)
 		}
 	}
 }

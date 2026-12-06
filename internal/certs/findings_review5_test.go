@@ -11,7 +11,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"testing"
-	"time"
 
 	"golang.org/x/crypto/cryptobyte"
 	cbasn1 "golang.org/x/crypto/cryptobyte/asn1"
@@ -58,124 +57,6 @@ func review5Indefinite(der []byte) []byte {
 }
 
 func review5Join(parts ...[]byte) []byte { return bytes.Join(parts, nil) }
-
-// R5-H1: ContainsPrivateKey calls pem.Decode once for every "-----BEGIN " in the input, and each
-// call reads to the end of the input, so a 1 MiB upload of PEM markers costs tens of seconds of
-// CPU (36 s measured on an M-series Mac). The portal runs it on every upload part before the
-// CSRF check and again in ParseBytes.
-func TestReview5_ContainsPrivateKeyQuadraticOnPEMMarkers(t *testing.T) {
-	unit := "\n-----BEGIN X-----\n-----END Y-----\n"
-	data := bytes.Repeat([]byte(unit), PortalMaxBytes/len(unit))
-	done := make(chan bool, 1)
-	start := time.Now()
-	go func() { done <- ContainsPrivateKey(data) }()
-	select {
-	case got := <-done:
-		if got {
-			t.Errorf("PEM markers without a key were reported as a key")
-		}
-		if d := time.Since(start); d > raceSlowdown*2*time.Second {
-			t.Errorf("ContainsPrivateKey took %v on %d bytes", d, len(data))
-		}
-	case <-time.After(raceSlowdown * 2 * time.Second):
-		t.Fatalf("ContainsPrivateKey on %d bytes of PEM markers did not finish within %d s (linear work is a few ms)", len(data), raceSlowdown*2)
-	}
-}
-
-// review5DERLength is a DER length (minimal form).
-func review5DERLength(n int) []byte {
-	switch {
-	case n < 0x80:
-		return []byte{byte(n)}
-	case n < 0x100:
-		return []byte{0x81, byte(n)}
-	case n < 0x10000:
-		return []byte{0x82, byte(n >> 8), byte(n)}
-	}
-	return []byte{0x83, byte(n >> 16), byte(n >> 8), byte(n)}
-}
-
-// review5ArcsOK reports whether b reads as OBJECT IDENTIFIER arcs (no leading 0x80, at most four
-// bytes an arc) and ends on an arc's last byte.
-func review5ArcsOK(b []byte) bool {
-	start, n := true, 0
-	for _, c := range b {
-		if start && c == 0x80 {
-			return false
-		}
-		if n++; n > 4 {
-			return false
-		}
-		start = c&0x80 == 0
-		if start {
-			n = 0
-		}
-	}
-	return start
-}
-
-// review5NestedOIDs builds about size bytes of DER in which every level is
-// SEQUENCE { INTEGER 0, SEQUENCE { OBJECT IDENTIFIER <the next level> } }: the shape of a PKCS#8
-// PrivateKeyInfo up to its algorithm, with no key. The bytes of each level are valid OID arcs, so
-// the OID of level k is the whole of levels k+1..n. derKeyInside tries every 0x30 and isPKCS8
-// parses each level's OID in full (allocating 8 bytes per OID byte), so the work is quadratic.
-func review5NestedOIDs(size int) []byte {
-	header := func(content int) []byte {
-		oid := append([]byte{0x06}, review5DERLength(content)...)
-		alg := append(append([]byte{0x30}, review5DERLength(len(oid)+content)...), oid...)
-		inner := append([]byte{0x02, 0x01, 0x00}, alg...)
-		return append(append([]byte{0x30}, review5DERLength(len(inner)+content)...), inner...)
-	}
-	var heads [][]byte
-	total, pads := 1, 0 // the innermost OID content is one 0x01 arc; padding arcs are 0x01 too
-	for {
-		var h []byte
-		pad := 0
-		for ; pad < 1024; pad++ {
-			if h = header(total + pad); review5ArcsOK(append(append([]byte{}, h...), 0x30)) {
-				break
-			}
-		}
-		if pad == 1024 || total+pad+len(h) > size {
-			break
-		}
-		heads = append(heads, h)
-		total += pad + len(h)
-		pads += pad
-	}
-	out := make([]byte, 0, total)
-	for i := len(heads) - 1; i >= 0; i-- {
-		out = append(out, heads[i]...)
-	}
-	out = append(out, 0x01)
-	return append(out, bytes.Repeat([]byte{0x01}, pads)...)
-}
-
-// R5-H2: derKeyInside runs the strict parsers of keys.go at every 0x30 of the bytes outside PEM
-// blocks, and isPKCS8 (like isEncryptedPKCS8 and isPKCS12) reads a whole OBJECT IDENTIFIER, which
-// cryptobyte decodes into a slice of len+1 ints. Nested PKCS#8-shaped headers make every level's
-// OID the rest of the input: 64 KiB costs 0.4 s, 256 KiB 5.9 s, 1 MiB 87 s (measured). No
-// PEM marker is needed, so a plain .der upload does it.
-func TestReview5_ContainsPrivateKeyQuadraticOnNestedOIDs(t *testing.T) {
-	data := review5NestedOIDs(PortalMaxBytes)
-	if len(data) < PortalMaxBytes-4096 {
-		t.Fatalf("built only %d bytes", len(data))
-	}
-	done := make(chan bool, 1)
-	start := time.Now()
-	go func() { done <- ContainsPrivateKey(data) }()
-	select {
-	case got := <-done:
-		if got {
-			t.Errorf("nested headers without a key were reported as a key")
-		}
-		if d := time.Since(start); d > raceSlowdown*2*time.Second {
-			t.Errorf("ContainsPrivateKey took %v on %d bytes", d, len(data))
-		}
-	case <-time.After(raceSlowdown * 2 * time.Second):
-		t.Fatalf("ContainsPrivateKey on %d bytes of nested DER did not finish within %d s", len(data), raceSlowdown*2)
-	}
-}
 
 // R5-M1: skipCertificates drops a DER PKCS#7 structure unread, and inside PEM blocks only the
 // whole body is classified, so a private key carried in a .p7b's certificate set is no longer
