@@ -432,12 +432,12 @@ func TestPools(t *testing.T) {
 	require.Error(t, err, "foreign keys are enforced on the writer")
 }
 
-// Many workers writing and readers reading at once never see SQLITE_BUSY, with busy_timeout
-// set to 0 so the timeout cannot hide contention: the single writer connection prevents it.
+// Sixteen writers and eight readers at once, with the portal's own settings: no error, nothing lost.
+// TestPools and TestBusyTimeout check the two things behind it one by one.
 func TestConcurrentWritersAndReaders(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	db := openDB(t, t.TempDir(), store.Options{NoBusyTimeout: true})
+	db := openDB(t, t.TempDir(), store.Options{})
 	const workers, perWorker = 16, 20
 	var (
 		wg   sync.WaitGroup
@@ -456,20 +456,20 @@ func TestConcurrentWritersAndReaders(t *testing.T) {
 				s := newScan()
 				s.Target = fmt.Sprintf("w%d-%d.example.com", w, i)
 				if err := db.CreateScan(ctx, s); err != nil {
-					fail(err)
+					fail(fmt.Errorf("CreateScan: %w", err))
 					return
 				}
 				ids <- s.ID
 				if err := db.StartScan(ctx, s.ID, testNow); err != nil {
-					fail(err)
+					fail(fmt.Errorf("StartScan: %w", err))
 					return
 				}
 				if err := db.FinishScan(ctx, s.ID, outcome(testNow)); err != nil {
-					fail(err)
+					fail(fmt.Errorf("FinishScan: %w", err))
 					return
 				}
 				if err := db.Audit(ctx, store.AuditEntry{At: testNow, Actor: "anonymous", Action: "scan.done"}); err != nil {
-					fail(err)
+					fail(fmt.Errorf("Audit: %w", err))
 					return
 				}
 			}
@@ -485,15 +485,15 @@ func TestConcurrentWritersAndReaders(t *testing.T) {
 					return
 				case id := <-ids:
 					if _, err := db.GetScan(ctx, id); err != nil {
-						fail(err)
+						fail(fmt.Errorf("GetScan: %w", err))
 					}
 				default:
 				}
 				if _, err := db.RecentScans(ctx, 20); err != nil {
-					fail(err)
+					fail(fmt.Errorf("RecentScans: %w", err))
 				}
 				if _, err := db.AuditPage(ctx, 0, 10); err != nil {
-					fail(err)
+					fail(fmt.Errorf("AuditPage: %w", err))
 				}
 			}
 		})
@@ -502,7 +502,6 @@ func TestConcurrentWritersAndReaders(t *testing.T) {
 	close(done)
 	rg.Wait()
 	for _, err := range errs {
-		assert.NotContains(t, strings.ToLower(err.Error()), "busy")
 		assert.NoError(t, err)
 	}
 	assert.Equal(t, fmt.Sprint(workers*perWorker), count(t, db, "scans"))

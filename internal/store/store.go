@@ -6,8 +6,8 @@
 //     IMMEDIATE, so a write never has to upgrade a read lock;
 //   - the readers are query_only and run alongside the writer thanks to WAL.
 //
-// busy_timeout is set on both as a backstop (checkpoints, an operator's sqlite3 shell), not as
-// the main defence. Every statement is parameterized.
+// busy_timeout is set on both for what the pools cannot prevent (a reader that takes the write lock
+// for a moment, checkpoints, an operator's sqlite3 shell); it is not the main defence. Every statement is parameterized.
 package store
 
 import (
@@ -68,10 +68,10 @@ type Options struct {
 	Now func() time.Time
 	// Migrations overrides the embedded migrations (tests).
 	Migrations fs.FS
-	// BusyTimeout is SQLite's busy_timeout; the default is 5 s. Tests set NoBusyTimeout to prove
-	// that the pools, not the timeout, prevent SQLITE_BUSY.
-	BusyTimeout   time.Duration
-	NoBusyTimeout bool
+	// BusyTimeout is SQLite's busy_timeout; the default is 5 s. It cannot be turned off: a reader that
+	// meets a half-written WAL index takes the write lock for a moment (walIndexReadHdr), so even the
+	// only writer can find it taken.
+	BusyTimeout time.Duration
 }
 
 // DB is the portal database.
@@ -107,9 +107,6 @@ func Open(ctx context.Context, dir string, o Options) (*DB, error) {
 	busy := 5 * time.Second
 	if o.BusyTimeout > 0 {
 		busy = o.BusyTimeout
-	}
-	if o.NoBusyTimeout {
-		busy = 0
 	}
 	common := fmt.Sprintf("_pragma=busy_timeout(%d)&_pragma=foreign_keys(1)", busy.Milliseconds())
 	w, err := sql.Open("sqlite", path+"?"+common+"&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_txlock=immediate")
