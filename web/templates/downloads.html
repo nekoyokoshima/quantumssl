@@ -21,29 +21,38 @@
 {{template "filegroup" (group "Other files" "h-other" .Other)}}
 {{if .Truncated}}<p class="meta">Only the first 200 files are listed.</p>{{end}}
 {{if .Version}}<section class="card" aria-labelledby="h-start"><h2 id="h-start">Quick start</h2>
-{{if .HasLinux}}<h3>Linux</h3>
-<p>Download the archive for your processor and checksums.txt into one folder, then:</p>
-<pre><code>sha256sum -c --ignore-missing checksums.txt
-tar -xzf quantumssl_{{.Version}}_linux_amd64.tar.gz
-./quantumssl version</code></pre>{{end}}
-{{if .HasMac}}<h3>macOS</h3>
-<p>Download the archive for your processor (arm64 for Apple silicon) and checksums.txt, then:</p>
-<pre><code>shasum -a 256 -c --ignore-missing checksums.txt
-tar -xzf quantumssl_{{.Version}}_darwin_arm64.tar.gz
-./quantumssl version</code></pre>{{end}}
-{{if .HasWindows}}<h3>Windows (PowerShell)</h3>
-<p>Download the archive and checksums.txt, compare the hash with the line for the file in checksums.txt, then unpack:</p>
-<pre><code>(Get-FileHash .\quantumssl_{{.Version}}_windows_amd64.zip -Algorithm SHA256).Hash
-Expand-Archive .\quantumssl_{{.Version}}_windows_amd64.zip
-.\quantumssl_{{.Version}}_windows_amd64\quantumssl.exe version</code></pre>{{end}}
-{{if .Signed}}<h3>Check the signature</h3>
-<p>checksums.txt is signed by the release workflow on GitHub. There is no key to fetch: cosign checks that exactly this workflow, on exactly this version, signed the file. Download checksums.txt and checksums.txt.sigstore.json, then:</p>
+{{if .Signed}}<h3>First, check the signature</h3>
+<p>checksums.txt is signed by the release workflow on GitHub. There is no key to fetch: cosign checks that exactly this workflow, on exactly this version, signed the file. Download checksums.txt, checksums.txt.sigstore.json and the archive for your system into one folder, then:</p>
 <pre><code>cosign verify-blob checksums.txt \
   --bundle checksums.txt.sigstore.json \
   --certificate-identity {{.Identity}} \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com</code></pre>
-<p>It prints "Verified OK". Then compare your archive with checksums.txt as above. To check where an archive was built, with the GitHub command-line tool:</p>
-<pre><code>gh attestation verify quantumssl_{{.Version}}_linux_amd64.tar.gz --repo nekoyokoshima/quantumssl</code></pre>{{end}}
+<p>It must print "Verified OK". If it does not, stop and do not run the program. The commands below compare the archive with checksums.txt, and unpack and start it only if it matches.</p>
+{{else}}<p>The commands compare the archive with checksums.txt, and unpack and start it only if it matches.</p>{{end}}
+{{if .HasLinux}}<h3>Linux</h3>
+<p>With the archive for your processor and checksums.txt in one folder:</p>
+<pre><code>sha256sum -c --ignore-missing checksums.txt &amp;&amp;
+  tar -xzf quantumssl_{{.Version}}_linux_amd64.tar.gz &amp;&amp;
+  ./quantumssl version</code></pre>{{end}}
+{{if .HasMac}}<h3>macOS</h3>
+<p>With the archive for your processor (arm64 for Apple silicon) and checksums.txt in one folder:</p>
+<pre><code>shasum -a 256 -c --ignore-missing checksums.txt &amp;&amp;
+  tar -xzf quantumssl_{{.Version}}_darwin_arm64.tar.gz &amp;&amp;
+  ./quantumssl version</code></pre>{{end}}
+{{if .HasWindows}}<h3>Windows (PowerShell)</h3>
+<p>With the archive and checksums.txt in one folder:</p>
+<pre><code>$name = "quantumssl_{{.Version}}_windows_amd64"
+$line = Select-String -Path checksums.txt -Pattern ("  " + [regex]::Escape("$name.zip") + '$')
+if ($line -and $line.Line.Split(" ")[0] -eq (Get-FileHash "$name.zip" -Algorithm SHA256).Hash) {
+  Expand-Archive "$name.zip"
+  &amp; ".\$name\quantumssl.exe" version
+} else { Write-Error "The archive does not match checksums.txt. Do not run it." }</code></pre>{{end}}
+{{if .Signed}}<h3>Where an archive was built</h3>
+<p>Optional, with the GitHub command-line tool: it checks that this archive came out of the release workflow on this version.</p>
+<pre><code>gh attestation verify quantumssl_{{.Version}}_linux_amd64.tar.gz \
+  --repo nekoyokoshima/quantumssl \
+  --signer-workflow nekoyokoshima/quantumssl/.github/workflows/release.yml \
+  --source-ref {{.SourceRef}}</code></pre>{{end}}
 </section>{{end}}
 {{end}}
 {{if .DockerImage}}<section class="card" aria-labelledby="h-docker"><h2 id="h-docker">Container image</h2>

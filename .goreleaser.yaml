@@ -74,6 +74,8 @@ release:
   replace_existing_draft: true
   prerelease: auto
   mode: replace
+  # Stop before building if the release cannot be created (for example: already published).
+  preflight: {fail_on_error: true}
   name_template: "QuantumSSL {{ .Version }}"
   extra_files:
     - glob: ./.release-notes/CHANGELOG.md

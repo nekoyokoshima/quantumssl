@@ -24,8 +24,8 @@ if blob "$tmp/changed.txt" "$identity" 2>/dev/null; then fail "a changed checksu
 if blob "$files/checksums.txt" "${identity/release.yml/ci.yml}" 2>/dev/null; then fail "another workflow's identity was accepted"; fi
 ok "checksums.txt is signed by the release workflow on $tag; a changed file and another identity are refused"
 
-(cd "$files" && if command -v sha256sum >/dev/null; then sha256sum -c --quiet checksums.txt; else shasum -a 256 -c --quiet checksums.txt; fi) || fail "a file does not match checksums.txt"
-ok "all $(wc -l <"$files/checksums.txt" | tr -d ' ') files match checksums.txt"
+here="$(cd "$(dirname "$0")" && pwd)"
+"$here/check-files.sh" "$tag" "$files" "${GITHUB_SHA:-}" || fail "the files are not those of $tag"
 
 cosign verify "$image" --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" >/dev/null || fail "the image's signature"
 if cosign verify "$image" --certificate-identity "${identity/release.yml/ci.yml}" --certificate-oidc-issuer "$issuer" >/dev/null 2>&1; then fail "another identity was accepted for the image"; fi

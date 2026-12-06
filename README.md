@@ -8,9 +8,25 @@ It is one program: a command-line tool for macOS, Windows and Linux, and a web p
 
 Output is advisory. It is not a compliance certification.
 
-## Build
+## Install
 
-There is no release yet. Building needs Go 1.27.4 or later and no C compiler.
+Download the archive for your system from the [releases page](https://github.com/nekoyokoshima/quantumssl/releases), check it, and unpack it. It holds one program and the licence files; nothing is installed.
+
+`checksums.txt` is signed by this repository's release workflow. Check it with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/), with the release's tag at the end of the identity, and go on only if it prints "Verified OK":
+
+```sh
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
+  --certificate-identity https://github.com/nekoyokoshima/quantumssl/.github/workflows/release.yml@refs/tags/vX.Y.Z \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+sha256sum -c --ignore-missing checksums.txt    # macOS: shasum -a 256 -c --ignore-missing checksums.txt
+```
+
+The programs are not signed by Apple or Microsoft. macOS may refuse to start one that a browser downloaded: after the checks above, run `xattr -d com.apple.quarantine quantumssl`. On Windows, choose "More info" and "Run anyway".
+
+The web portal is also a container image, `ghcr.io/nekoyokoshima/quantumssl`. `deploy/compose.yaml` is an example for a public server.
+
+To build from source you need Go 1.27.4 or later and no C compiler:
 
 ```sh
 git clone https://github.com/nekoyokoshima/quantumssl

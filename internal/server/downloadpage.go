@@ -44,6 +44,7 @@ type downloadsData struct {
 	Other       []downloads.File
 	Unavailable []string
 	Signed      bool   // checksums.txt has its signature bundle: show the verification commands
+	SourceRef   string // this version's tag, as the provenance names it
 	Identity    string // the release workflow on this version's tag, as the certificate names it
 	ImageSigned bool   // DockerImage is our own image, so the same identity signed it
 	HasLinux    bool
@@ -97,7 +98,8 @@ func (s *Server) downloadsData() downloadsData {
 	}
 	if _, ok := l.Get(downloads.ChecksumsFile + ".sigstore.json"); ok && d.Version != "" {
 		d.Signed = true
-		d.Identity = releaseWorkflow + "@refs/tags/v" + strings.TrimPrefix(d.Version, "v")
+		d.SourceRef = "refs/tags/v" + strings.TrimPrefix(d.Version, "v")
+		d.Identity = releaseWorkflow + "@" + d.SourceRef
 		d.ImageSigned = strings.HasPrefix(d.DockerImage, releaseImage+":") || strings.HasPrefix(d.DockerImage, releaseImage+"@")
 	}
 	return d

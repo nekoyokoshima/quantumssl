@@ -21,57 +21,104 @@ func read(t *testing.T, name string) string {
 	return string(b)
 }
 
+// The only keys the compose file may use: anything else (ports, privileged, cap_add, network_mode,
+// pid, ipc, devices, volumes_from, …) is refused by the strict decoder (review 7, R7-I2).
+type composeFile struct {
+	Name     string             `yaml:"name"`
+	Services map[string]service `yaml:"services"`
+	Networks map[string]struct {
+		External bool `yaml:"external"`
+	} `yaml:"networks"`
+	Volumes map[string]struct{} `yaml:"volumes"`
+}
+
 type service struct {
-	Image       string            `yaml:"image"`
-	User        string            `yaml:"user"`
-	ReadOnly    bool              `yaml:"read_only"`
-	Privileged  bool              `yaml:"privileged"`
-	NetworkMode string            `yaml:"network_mode"`
-	Ports       []any             `yaml:"ports"`
-	CapAdd      []string          `yaml:"cap_add"`
-	CapDrop     []string          `yaml:"cap_drop"`
-	SecurityOpt []string          `yaml:"security_opt"`
-	Networks    []string          `yaml:"networks"`
-	Volumes     []string          `yaml:"volumes"`
-	Environment map[string]string `yaml:"environment"`
+	Image           string            `yaml:"image"`
+	ContainerName   string            `yaml:"container_name"`
+	Restart         string            `yaml:"restart"`
+	StopGracePeriod string            `yaml:"stop_grace_period"`
+	User            string            `yaml:"user"`
+	ReadOnly        bool              `yaml:"read_only"`
+	CapDrop         []string          `yaml:"cap_drop"`
+	SecurityOpt     []string          `yaml:"security_opt"`
+	MemLimit        string            `yaml:"mem_limit"`
+	PidsLimit       int               `yaml:"pids_limit"`
+	Tmpfs           []string          `yaml:"tmpfs"`
+	Volumes         []string          `yaml:"volumes"`
+	Networks        []string          `yaml:"networks"`
+	DNS             []string          `yaml:"dns"`
+	Environment     map[string]string `yaml:"environment"`
+	Logging         struct {
+		Driver  string            `yaml:"driver"`
+		Options map[string]string `yaml:"options"`
+	} `yaml:"logging"`
+}
+
+// check returns what is wrong with a compose file.
+func check(src string) []string {
+	var c composeFile
+	d := yaml.NewDecoder(strings.NewReader(src))
+	d.KnownFields(true)
+	if err := d.Decode(&c); err != nil {
+		return []string{err.Error()}
+	}
+	s, ok := c.Services["quantumssl"]
+	if !ok || len(c.Services) != 1 {
+		return []string{"the only service must be quantumssl: NPM forwards to that name"}
+	}
+	var out []string
+	want := func(good bool, what string) {
+		if !good {
+			out = append(out, what)
+		}
+	}
+	want(slices.Equal(s.Networks, []string{"proxy"}) && len(c.Networks) == 1 && c.Networks["proxy"].External, "only the external network proxy")
+	want(s.ReadOnly, "read_only: true")
+	want(s.User == "65532:65532", "not root: user 65532:65532")
+	want(slices.Equal(s.CapDrop, []string{"ALL"}), "cap_drop: [ALL]")
+	want(slices.Equal(s.SecurityOpt, []string{"no-new-privileges:true"}), "no-new-privileges")
+	want(slices.Equal(s.Volumes, []string{"data:/var/lib/quantumssl"}), "one volume and no host folder")
+	want(len(s.Tmpfs) == 1 && strings.HasPrefix(s.Tmpfs[0], "/tmp:") && strings.Contains(s.Tmpfs[0], "noexec"), "only /tmp in memory, noexec")
+	want(s.MemLimit != "" && s.PidsLimit > 0, "memory and process limits")
+	want(strings.HasPrefix(s.Image, "${QUANTUMSSL_IMAGE:?"), "the image must be set")
+	want(s.Environment["QUANTUMSSL_MODE"] == "public" && s.Environment["QUANTUMSSL_AUTH_MODE"] == "token", "public mode with a token")
+	want(s.Environment["QUANTUMSSL_DATA_DIR"] == "/var/lib/quantumssl", "the data folder is the volume")
+	want(s.Environment["QUANTUMSSL_ALLOW_PRIVATE"] == "", "no private targets")
+	for _, k := range []string{"ADMIN_TOKEN", "PUBLIC_HOSTNAME", "ADMIN_CIDRS", "TRUSTED_PROXIES", "TRUSTED_EDGE", "DENY_CIDRS"} {
+		want(strings.HasPrefix(s.Environment["QUANTUMSSL_"+k], "${QUANTUMSSL_"+k+":?"), "QUANTUMSSL_"+k+" must be required (${…:?})")
+	}
+	return out
 }
 
 func TestCompose(t *testing.T) {
 	t.Parallel()
-	var c struct {
-		Services map[string]service `yaml:"services"`
-		Networks map[string]struct {
-			External bool `yaml:"external"`
-		} `yaml:"networks"`
+	src := read(t, "compose.yaml")
+	if got := check(src); len(got) != 0 {
+		t.Fatalf("compose.yaml: %v", got)
 	}
-	if err := yaml.Unmarshal([]byte(read(t, "compose.yaml")), &c); err != nil {
-		t.Fatal(err)
-	}
-	s, ok := c.Services["quantumssl"]
-	if !ok || len(c.Services) != 1 {
-		t.Fatalf("services: %v, want only quantumssl (NPM forwards to that name)", c.Services)
-	}
-	for name, good := range map[string]bool{
-		"no published port":              len(s.Ports) == 0 && s.NetworkMode == "",
-		"only the external proxy net":    slices.Equal(s.Networks, []string{"proxy"}) && c.Networks["proxy"].External,
-		"read-only root":                 s.ReadOnly,
-		"not root":                       s.User == "65532:65532",
-		"no privileges":                  !s.Privileged && len(s.CapAdd) == 0 && slices.Equal(s.CapDrop, []string{"ALL"}),
-		"no new privileges":              slices.Equal(s.SecurityOpt, []string{"no-new-privileges:true"}),
-		"one volume, no host folder":     slices.Equal(s.Volumes, []string{"data:/var/lib/quantumssl"}),
-		"the image must be set":          strings.HasPrefix(s.Image, "${QUANTUMSSL_IMAGE:?"),
-		"public mode with a token":       s.Environment["QUANTUMSSL_MODE"] == "public" && s.Environment["QUANTUMSSL_AUTH_MODE"] == "token",
-		"targets may be left unlimited":  s.Environment["QUANTUMSSL_ALLOWED_TARGETS"] == "${QUANTUMSSL_ALLOWED_TARGETS:-}",
-		"the data folder is the volume":  s.Environment["QUANTUMSSL_DATA_DIR"] == "/var/lib/quantumssl",
-		"private targets are not turned": s.Environment["QUANTUMSSL_ALLOW_PRIVATE"] == "",
+	const at = "    restart: unless-stopped\n"
+	for _, c := range []struct{ old, new string }{
+		{at, at + "    ports: [\"8080:8080\"]\n"},
+		{at, at + "    privileged: true\n"},
+		{at, at + "    cap_add: [NET_ADMIN]\n"},
+		{at, at + "    network_mode: host\n"},
+		{at, at + "    pid: host\n"},
+		{at, at + "    ipc: host\n"},
+		{at, at + "    devices: [/dev/kmsg]\n"},
+		{at, at + "    volumes_from: [other]\n"},
+		{"read_only: true", "read_only: false"},
+		{"\"65532:65532\"", "\"0:0\""},
+		{"- data:/var/lib/quantumssl", "- /:/var/lib/quantumssl"},
+		{"cap_drop: [ALL]", "cap_drop: [NET_RAW]"},
+		{"${QUANTUMSSL_DENY_CIDRS:?", "${QUANTUMSSL_DENY_CIDRS:-"},
+		{"${QUANTUMSSL_ADMIN_TOKEN:?", "${QUANTUMSSL_ADMIN_TOKEN:-"},
+		{"    external: true", "    external: false"},
 	} {
-		if !good {
-			t.Errorf("compose.yaml: %s: not so", name)
+		if !strings.Contains(src, c.old) {
+			t.Fatalf("test case: %q is not in compose.yaml", c.old)
 		}
-	}
-	for _, k := range []string{"ADMIN_TOKEN", "PUBLIC_HOSTNAME", "ADMIN_CIDRS", "TRUSTED_PROXIES", "TRUSTED_EDGE", "DENY_CIDRS"} {
-		if v := s.Environment["QUANTUMSSL_"+k]; !strings.HasPrefix(v, "${QUANTUMSSL_"+k+":?") {
-			t.Errorf("QUANTUMSSL_%s is %q: it must be required (${…:?})", k, v)
+		if got := check(strings.Replace(src, c.old, c.new, 1)); len(got) == 0 {
+			t.Errorf("accepted: %s", strings.TrimSpace(strings.TrimPrefix(c.new, at)))
 		}
 	}
 }

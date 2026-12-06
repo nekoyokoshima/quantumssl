@@ -23,6 +23,12 @@ fail() {
 }
 ok() { echo "smoke: $*"; }
 
+version="$(sed -nE 's/^[0-9a-f]{64}  quantumssl_(.+)_linux_amd64\.tar\.gz$/\1/p' "$files/checksums.txt")"
+says="$(docker run --rm "$image" version | head -1)"
+[ -n "$version" ] && [[ "$says" == "QuantumSSL $version (commit "* ]] || fail "the image says: $says, the files are $version"
+[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image")" = "$version" ] || fail "the version label"
+ok "version $version"
+
 [ "$(docker image inspect -f '{{.Config.User}}' "$image")" = "65532:65532" ] || fail "the image does not run as 65532"
 if docker run --rm --entrypoint /bin/sh "$image" -c true >/dev/null 2>&1; then fail "the image has a shell"; fi
 ok "runs as 65532, no shell"
@@ -45,8 +51,8 @@ ok "healthy on a read-only root filesystem"
 
 page="$tmp/downloads.html"
 curl -fsS -o "$page" "$base/downloads"
-grep -q 'does not match' "$page" && fail "a file does not match checksums.txt"
-grep -q 'Not published' "$page" && fail "a target has no archive"
+grep -q 'Not available: the file does not match' "$page" && fail "a file does not match checksums.txt"
+grep -q '>Not published<' "$page" && fail "a target has no archive"
 n=0
 while read -r sum file; do
   grep -q "href=\"/downloads/$file\"" "$page" || fail "$file is not on the Downloads page"

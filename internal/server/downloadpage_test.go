@@ -1,14 +1,21 @@
 package server
 
 import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"html"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -71,9 +78,10 @@ func TestDownloads_Page(t *testing.T) {
 	assert.NotContains(t, page, dir, "the page does not reveal the folder's path")
 	assert.Contains(t, page, "sha256sum -c --ignore-missing checksums.txt")
 	assert.Contains(t, page, "shasum -a 256 -c --ignore-missing checksums.txt")
-	assert.Contains(t, page, "Get-FileHash .\\quantumssl_1.2.3_windows_amd64.zip")
+	assert.Contains(t, page, `$name = "quantumssl_1.2.3_windows_amd64"`)
+	assert.Less(t, strings.Index(page, "cosign verify-blob"), strings.Index(page, "./quantumssl version"), "R7-L1: the signature comes first")
 	assert.Contains(t, page, "cosign verify-blob checksums.txt \\\n  --bundle checksums.txt.sigstore.json \\\n  --certificate-identity https://github.com/nekoyokoshima/quantumssl/.github/workflows/release.yml@refs/tags/v1.2.3 \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com</code>")
-	assert.Contains(t, page, "gh attestation verify quantumssl_1.2.3_linux_amd64.tar.gz --repo nekoyokoshima/quantumssl</code>")
+	assert.Contains(t, page, "gh attestation verify quantumssl_1.2.3_linux_amd64.tar.gz \\\n  --repo nekoyokoshima/quantumssl \\\n  --signer-workflow nekoyokoshima/quantumssl/.github/workflows/release.yml \\\n  --source-ref refs/tags/v1.2.3</code>")
 	assert.NotContains(t, page, "cosign verify registry.example", "another registry's image is not signed by our workflow")
 	assert.Contains(t, page, "docker pull registry.example/quantumssl:1.2.3")
 	assert.Contains(t, page, "quantumssl_1.2.3.spdx.json")
@@ -134,6 +142,78 @@ func TestDownloads_Signature(t *testing.T) {
 			if c.imageCmd != "" {
 				assert.Contains(t, page, "cosign verify "+c.imageCmd+" \\\n  --certificate-identity "+identity+c.blob+" ")
 			}
+		})
+	}
+}
+
+// R7-L1: the commands as a user pastes them from the page. They start the program only if its
+// archive matches checksums.txt; after a mismatch nothing is unpacked, though the shell goes on.
+func TestDownloads_PastedCommands(t *testing.T) {
+	t.Parallel()
+	block, archive, unpacked := "Linux", "quantumssl_1.2.3_linux_amd64.tar.gz", "quantumssl"
+	shell := []string{"bash"}
+	switch runtime.GOOS {
+	case "darwin":
+		block, archive = "macOS", "quantumssl_1.2.3_darwin_arm64.tar.gz"
+	case "windows":
+		block, archive = "Windows (PowerShell)", "quantumssl_1.2.3_windows_amd64.zip"
+		unpacked = filepath.Join("quantumssl_1.2.3_windows_amd64", "quantumssl.exe")
+		shell = []string{"powershell", "-NoProfile", "-NonInteractive", "-Command"}
+	}
+	served := t.TempDir()
+	for _, n := range []string{archive, "checksums.txt"} {
+		require.NoError(t, os.WriteFile(filepath.Join(served, n), []byte("x"), 0o600))
+	}
+	page := body(t, newTestServer(t, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_DOWNLOADS_DIR", served).do(req{path: "/downloads"}))
+	m := regexp.MustCompile(`(?s)<h3>` + regexp.QuoteMeta(block) + `</h3>.*?<pre><code>(.*?)</code></pre>`).FindStringSubmatch(page)
+	require.NotNil(t, m)
+	commands := html.UnescapeString(m[1])
+
+	program := []byte("#!/bin/sh\necho THE PROGRAM RAN\n")
+	var packed bytes.Buffer
+	if runtime.GOOS == "windows" {
+		zw := zip.NewWriter(&packed)
+		w, err := zw.Create("quantumssl.exe")
+		require.NoError(t, err)
+		_, err = w.Write(program)
+		require.NoError(t, err)
+		require.NoError(t, zw.Close())
+	} else {
+		gz := gzip.NewWriter(&packed)
+		tw := tar.NewWriter(gz)
+		require.NoError(t, tw.WriteHeader(&tar.Header{Name: "quantumssl", Mode: 0o755, Size: int64(len(program))}))
+		_, err := tw.Write(program)
+		require.NoError(t, err)
+		require.NoError(t, tw.Close())
+		require.NoError(t, gz.Close())
+	}
+	sum := sha256.Sum256(packed.Bytes())
+	good := hex.EncodeToString(sum[:]) + "  " + archive + "\n"
+	for _, c := range []struct {
+		name, sums string
+		runs       bool
+	}{
+		{"match", good + strings.Repeat("0", 64) + "  another-file\n", true},
+		{"changed archive", strings.Repeat("0", 64) + "  " + archive + "\n", false},
+		{"not listed", strings.Repeat("0", 64) + "  another-file\n", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, archive), packed.Bytes(), 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "checksums.txt"), []byte(c.sums), 0o600))
+			args := shell
+			if runtime.GOOS == "windows" {
+				args = append(slices.Clone(shell), commands)
+			}
+			cmd := exec.Command(args[0], args[1:]...) // #nosec G204 -- our own page's commands, in an empty folder
+			cmd.Dir, cmd.Stdin = dir, strings.NewReader(commands+"\n")
+			out, _ := cmd.CombinedOutput()
+			if runtime.GOOS != "windows" { // there the test's program is not a real .exe
+				assert.Equal(t, c.runs, strings.Contains(string(out), "THE PROGRAM RAN"), "%s", out)
+			}
+			_, err := os.Stat(filepath.Join(dir, unpacked))
+			assert.Equal(t, c.runs, err == nil, "unpacked only after a match: %s", out)
 		})
 	}
 }
