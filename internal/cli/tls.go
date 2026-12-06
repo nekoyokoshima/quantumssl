@@ -52,7 +52,7 @@ func (a *App) tlsCmd(g *globalFlags) *cobra.Command {
 	fl.StringArrayVar(&f.caBundles, "ca-bundle", nil, "extra trust anchors (PEM file); repeatable")
 	fl.BoolVar(&f.checkRevocation, "check-revocation", false, "check OCSP and CRL (contacts the CA's servers)")
 	fl.StringVar(&f.asOf, "as-of", "", asOfUsage)
-	fl.BoolVar(&f.authorized, "i-am-authorized", false, "confirm you are authorized to scan these targets (required, SPEC §10)")
+	fl.BoolVar(&f.authorized, "i-am-authorized", false, "confirm you are authorized to scan these targets (required)")
 	fl.BoolVar(&f.yes, "yes", false, "do not ask for confirmation before scanning")
 	fl.IntVar(&f.concurrency, "concurrency", tlsprobe.DefaultConcurrency, "connections at once per target (1-8)")
 	fl.DurationVar(&f.timeout, "timeout", tlsprobe.DefaultTimeout, "timeout per connection (1s-2m)")
@@ -97,7 +97,7 @@ func parseTarget(s string, defPort int) (string, int, error) {
 func (f *tlsFlags) validate() error {
 	switch {
 	case !f.authorized:
-		return invalid("network scans require --i-am-authorized: scan only systems you are authorized to test (SPEC §10)")
+		return invalid("network scans require --i-am-authorized: scan only systems you are authorized to test")
 	case f.sni != "" && (!validHostname(f.sni) || isIPLiteral(f.sni)):
 		return invalid("--sni %q is not a valid host name", f.sni)
 	case f.hostname != "" && !validHostname(f.hostname) && !isIPLiteral(f.hostname):
