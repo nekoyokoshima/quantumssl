@@ -34,3 +34,7 @@ test-results/
 # The documents live in their own private repository (CLAUDE.md), never here
 /docs/
 /spec/
+
+# Release tools (tools/release/install.sh)
+/.release-tools/
+/.release-notes/

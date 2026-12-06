@@ -1,0 +1,82 @@
+# Release build: six static binaries, archives, SBOMs, checksums and the changelog.
+#   make snapshot      the same build locally, into dist/, without a tag, signature or upload
+# On a v* tag the release workflow runs `goreleaser release`: it signs checksums.txt and creates the
+# GitHub release as a DRAFT with every file. Releases are immutable once published, so the draft is
+# published only when it is complete, tested and approved (.github/workflows/release.yml).
+# The image is built by the workflow from dist/, not here.
+version: 2
+project_name: quantumssl
+
+env:
+  - CGO_ENABLED=0
+
+before:
+  hooks:
+    - tools/release/changelog.sh {{ .Version }}
+
+builds:
+  - id: quantumssl
+    main: ./cmd/quantumssl
+    binary: quantumssl
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    goamd64: [v1]
+    goarm64: [v8.0]
+    # The same commit gives the same bytes: no paths, no build time.
+    flags: [-trimpath, -buildvcs=false]
+    ldflags:
+      - -s -w
+      - -X github.com/nekoyokoshima/quantumssl/internal/version.Version={{ .Version }}
+      - -X github.com/nekoyokoshima/quantumssl/internal/version.Commit={{ .FullCommit }}
+      - -X github.com/nekoyokoshima/quantumssl/internal/version.Date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: quantumssl
+    # The Downloads page knows these names (internal/server/downloads) and expects the binary at
+    # the top level.
+    name_template: "quantumssl_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - {goos: windows, formats: [zip]}
+    wrap_in_directory: false
+    builds_info: {owner: root, group: root, mode: 0755, mtime: "{{ .CommitDate }}"}
+    files:
+      - {src: LICENSE, info: &file {owner: root, group: root, mode: 0644, mtime: "{{ .CommitDate }}"}}
+      - {src: NOTICE, info: *file}
+      - {src: THIRD_PARTY_NOTICES.md, info: *file}
+      - {src: README.md, info: *file}
+
+sboms:
+  - artifacts: archive
+    documents: ["{{ .ArtifactName }}.sbom.json"]
+    # Without GoReleaser's default --enrich: nothing is looked up on the network.
+    args: ["$artifact", "--output", "spdx-json=$document"]
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+  extra_files:
+    - glob: ./.release-notes/CHANGELOG.md
+
+# Keyless: the certificate names the workflow and the tag (the Downloads page shows how to verify).
+signs:
+  - id: checksums
+    artifacts: checksum
+    cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args: [sign-blob, "--bundle=${signature}", "--yes", "${artifact}"]
+    output: true
+
+release:
+  github: {owner: nekoyokoshima, name: quantumssl}
+  draft: true
+  replace_existing_draft: true
+  prerelease: auto
+  mode: replace
+  name_template: "QuantumSSL {{ .Version }}"
+  extra_files:
+    - glob: ./.release-notes/CHANGELOG.md
+
+snapshot:
+  version_template: "0.0.0-snapshot"

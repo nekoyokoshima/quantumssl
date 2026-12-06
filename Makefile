@@ -18,7 +18,7 @@ ifeq ($(shell $(GO) env GOOS),linux)
 RACE_ENV := CGO_ENABLED=1
 endif
 
-.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test-norace test covercheck build-check vuln cross fuzz generate golden screens clean \
+.PHONY: check fmt-check vet staticcheck gosec workflows notices notices-check tools-test test-norace test covercheck build-check vuln cross fuzz generate golden screens snapshot clean \
 	testenv-pki testenv-up testenv-legacy testenv-down integration record
 
 check: fmt-check vet staticcheck gosec workflows notices-check tools-test test-norace test covercheck ## same as the CI light job
@@ -91,6 +91,16 @@ screens: ## screenshots for review and the browser checks (local only, needs Chr
 	QUANTUMSSL_SCREENS_DIR="$(abspath $(SCREENS_DIR))" QUANTUMSSL_SCREENS_ONLY="$(SCREENS_ONLY)" \
 		$(GO) test -tags screens -run '^TestScreens$$' -count=1 -timeout 20m ./internal/server
 
+# The release build without a tag, signature or upload, into dist/ (.goreleaser.yaml).
+RELEASE_TOOLS := $(CURDIR)/.release-tools
+$(RELEASE_TOOLS): tools/release/install.sh
+	tools/release/install.sh $(RELEASE_TOOLS)
+	@touch $(RELEASE_TOOLS)
+
+snapshot: $(RELEASE_TOOLS) ## archives, SBOMs and checksums as in a release
+	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser check
+	PATH="$(RELEASE_TOOLS):$$PATH" goreleaser release --snapshot --clean --skip=sign --release-notes .release-notes/CHANGELOG.md
+
 # Integration test servers (testenv/README.md; DECISIONS D-073). The PKI is regenerated each
 # time: it holds private keys and is never committed.
 testenv-pki:
@@ -113,4 +123,4 @@ record: ## re-record the tlsprobe captures (needs make testenv-legacy); review t
 
 clean:
 	rm -f $(COVER)
-	rm -rf test-results dist
+	rm -rf test-results dist .release-notes
