@@ -444,7 +444,7 @@ func screenShots(t *testing.T) []shot {
 		{name: "compare", site: in, path: "/compare?a=" + older + "&b=" + tlsR15},
 		{name: "downloads", site: in, path: "/downloads"},
 		{name: "downloads-empty", site: pub, path: "/downloads"},
-		{name: "apidocs", site: in, path: "/api/docs"},
+		{name: "apidocs", site: in, path: "/admin/api"},
 		{name: "about", site: pub, path: "/about"},
 		{name: "privacy", site: pub, path: "/privacy", nojs: true},
 		{name: "terms", site: pub, path: "/terms"},

@@ -509,8 +509,8 @@ func (s *Server) Handler() http.Handler {
 		}
 		mux.HandleFunc(rt.Method+" "+rt.Path, h)
 	}
-	mux.HandleFunc("GET /api/openapi.json", s.requireScope(scopeRead, s.openAPIJSON))
-	mux.HandleFunc("GET /api/docs", s.requireScope(scopeRead, s.apiDocs))
+	mux.HandleFunc("GET /admin/api", s.requireScope(scopeAdmin, s.apiDocs))
+	mux.HandleFunc("GET /admin/api/openapi.json", s.requireScope(scopeAdmin, s.openAPIJSON))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { s.notFound(w, r) })
 
 	cop := http.NewCrossOriginProtection()

@@ -2,9 +2,9 @@
 {{define "content"}}
 {{with .Data}}
 <div class="stack-close">
-{{template "breadcrumb" "API"}}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/admin">Administration</a> / <span aria-current="page">API</span></nav>
 <h1>{{.Title}}</h1>
-<p class="meta">Version {{.Version}}. The same description as OpenAPI 3.1: <a href="/api/openapi.json">openapi.json</a>.</p>
+<p class="meta">Version {{.Version}}. The same description as OpenAPI 3.1: <a href="/admin/api/openapi.json">openapi.json</a>.</p>
 </div>
 <p class="measure">{{.Description}}</p>
 <nav class="card" aria-labelledby="h-ops"><h2 id="h-ops" class="card-title">Operations</h2>

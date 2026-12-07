@@ -15,7 +15,7 @@ import (
 //go:embed openapi.json
 var raw []byte
 
-// JSON is the embedded spec as served at /api/openapi.json.
+// JSON is the embedded spec as served at /admin/api/openapi.json.
 func JSON() []byte { return raw }
 
 // MaxDepth is how deep the docs page nests schemas.

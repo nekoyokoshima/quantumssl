@@ -9,7 +9,7 @@
 <p>Copy it now: it is shown only once and cannot be recovered.</p>
 <p><code class="token token-box">{{.NewToken}}</code></p></section>{{end}}
 {{if .Deleted}}{{template "noticeopen" (notice "info" "status")}}<p>Deleted: {{.Deleted}} {{if eq .Deleted 1}}result{{else}}results{{end}}.</p>{{template "noticeclose"}}{{end}}
-<nav class="card" aria-label="Administration"><div class="row"><a class="btn" href="/admin/history">Full history</a><a class="btn" href="/admin/audit">Audit log</a></div></nav>
+<nav class="card" aria-label="Administration"><div class="row"><a class="btn" href="/admin/history">Full history</a><a class="btn" href="/admin/audit">Audit log</a><a class="btn" href="/admin/api">API documentation</a></div></nav>
 <section id="settings" class="card" aria-labelledby="h-retention"><h2 id="h-retention">Retention period</h2>
 <p>Results older than this are deleted once a day. Now: <strong>{{.RetentionDays}} days</strong> ({{if .RetentionSet}}set by an administrator; the environment default is {{.RetentionEnv}} days{{else}}environment default{{end}}).</p>
 <form class="stack-tight" method="post" action="/admin/settings">

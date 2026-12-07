@@ -117,7 +117,7 @@ func TestE2E_HistoryInternal(t *testing.T) {
 	resp, b := e.bytes(http.MethodGet, "/downloads/quantumssl_1.2.3_linux_amd64.tar.gz", user)
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, "0123456789 archive linux_amd64", string(b))
-	assert.Equal(t, http.StatusOK, e.req(http.MethodGet, "/api/docs", "", "", user).StatusCode)
+	assert.Equal(t, http.StatusNotFound, e.req(http.MethodGet, "/api/docs", "", "", user).StatusCode, "for the admin only, at /admin/api (F-005)")
 }
 
 // Public leg: the cache, "Do not keep" with a second visitor's derived scan (no connection),

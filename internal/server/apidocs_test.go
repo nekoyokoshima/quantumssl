@@ -41,26 +41,52 @@ func TestOpenAPI_MatchesRoutes(t *testing.T) {
 		"no /api/v1 route outside the apiRoutes table")
 }
 
+// F-005: the documentation is for the admin, in both modes. Outside QUANTUMSSL_ADMIN_CIDRS it is a 404
+// like every admin page, and the old addresses are gone for everybody.
 func TestAPIDocs(t *testing.T) {
 	t.Parallel()
+	docs := []string{"/admin/api", "/admin/api/openapi.json"}
+	for _, mode := range []string{"public", "internal"} {
+		ts := newTestServer(t, "QUANTUMSSL_MODE", mode, "QUANTUMSSL_ADMIN_CIDRS", "198.51.100.0/24")
+		home := "198.51.100.7:1"
+		sess := ts.login2(home)
+		user, _ := ts.addToken("user", scopeRead, scopeScan)
+		for _, p := range docs {
+			resp := ts.do(req{path: p, remote: home})
+			assert.Equal(t, http.StatusSeeOther, resp.StatusCode, "%s %s: logged out", mode, p)
+			assert.Equal(t, "/login", resp.Header.Get("Location"))
+			assert.Equal(t, http.StatusForbidden, ts.do(req{path: p, remote: home, headers: bearer(user)}).StatusCode, "%s %s: a token without admin", mode, p)
+			for _, r := range []req{{path: p}, {path: p, cookies: []*http.Cookie{sess}}, {path: p, headers: bearer(testAdminToken)}} {
+				r.remote = "203.0.113.9:1"
+				assert.Equal(t, http.StatusNotFound, ts.do(r).StatusCode, "%s %s: outside the admin network", mode, p)
+			}
+		}
+		for _, p := range []string{"/api/docs", "/api/openapi.json"} {
+			for _, r := range []req{{path: p}, {path: p, cookies: []*http.Cookie{sess}}, {path: p, headers: bearer(testOpsToken)}} {
+				r.remote = home
+				assert.Equal(t, http.StatusNotFound, ts.do(r).StatusCode, "%s %s: the old address", mode, p)
+			}
+		}
+		resp := ts.do(req{path: docs[1], remote: home, cookies: []*http.Cookie{sess}})
+		require.Equal(t, http.StatusOK, resp.StatusCode, mode)
+		assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
+		assert.Equal(t, string(openapi.JSON()), body(t, resp))
+		resp = ts.do(req{path: docs[0], remote: home, cookies: []*http.Cookie{sess}})
+		require.Equal(t, http.StatusOK, resp.StatusCode, mode)
+		page := body(t, resp)
+		checkPage(t, "api docs", page)
+		assert.NotContains(t, page, "<script src=\"/static/chart", "no extra scripts")
+		assert.Contains(t, page, `<h3 id="op-createTLSScan" class="row"><span class="api-method">POST</span><code class="wrap-anywhere">/api/v1/scans/tls</code></h3>`)
+		assert.Contains(t, page, `class="card api-op api-method-post"`)
+		assert.Contains(t, page, "Scope: scan.")
+		assert.Contains(t, page, "&#34;host&#34;: &#34;www.example.com&#34;", "the example in <pre>")
+		assert.Contains(t, body(t, ts.do(req{path: "/admin", remote: home, cookies: []*http.Cookie{sess}})), `href="/admin/api"`)
+	}
+	// No page of a visitor names it.
 	pub := newTestServer(t, "QUANTUMSSL_MODE", "public")
-	resp := pub.do(req{path: "/api/openapi.json"})
-	require.Equal(t, http.StatusOK, resp.StatusCode, "anonymous in public mode")
-	assert.Equal(t, "application/json", resp.Header.Get("Content-Type"))
-	assert.Equal(t, string(openapi.JSON()), body(t, resp))
-	resp = pub.do(req{path: "/api/docs"})
-	page := body(t, resp)
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	checkPage(t, "api docs", page)
-	assert.NotContains(t, page, "<script src=\"/static/chart", "no extra scripts")
-	assert.Contains(t, page, `<h3 id="op-createTLSScan" class="row"><span class="api-method">POST</span><code class="wrap-anywhere">/api/v1/scans/tls</code></h3>`)
-	assert.Contains(t, page, `class="card api-op api-method-post"`)
-	assert.Contains(t, page, "Scope: scan.")
-	assert.Contains(t, page, `<a href="/api/docs">API</a>`, "the navigation links the page")
-	assert.Contains(t, page, "&#34;host&#34;: &#34;www.example.com&#34;", "the example in <pre>")
-
-	in := newTestServer(t)
-	assert.Equal(t, http.StatusUnauthorized, in.do(req{path: "/api/docs"}).StatusCode, "internal mode: read needed")
-	assert.Equal(t, http.StatusOK, in.do(req{path: "/api/docs", headers: bearer(testOpsToken)}).StatusCode)
-	assert.Equal(t, http.StatusOK, in.do(req{path: "/api/openapi.json", headers: bearer(testOpsToken)}).StatusCode)
+	for _, p := range []string{"/", "/about", "/privacy", "/terms", "/opt-out", "/downloads", "/nope"} {
+		page := body(t, pub.do(req{path: p}))
+		assert.NotContains(t, page, "/api/", p)
+		assert.NotContains(t, page, "/admin", p)
+	}
 }

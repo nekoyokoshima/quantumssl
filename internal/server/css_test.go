@@ -581,7 +581,7 @@ func servedPages(t *testing.T) map[string]string {
 	in := newUploadServer(t, "QUANTUMSSL_ALLOWED_TARGETS", "example.com")
 	sc := in.login(testAdminToken)
 	id := seedTLSWithChains(t, in, rules.CNSA2)
-	for _, p := range []string{"/", "/admin", "/admin/audit", "/history", "/nope", "/scans/" + id, "/downloads", "/api/docs"} {
+	for _, p := range []string{"/", "/admin", "/admin/audit", "/history", "/nope", "/scans/" + id, "/downloads", "/admin/api"} {
 		pages["internal "+p] = body(t, in.do(req{path: p, cookies: []*http.Cookie{sc}}))
 	}
 	anon := newUploadServer(t)

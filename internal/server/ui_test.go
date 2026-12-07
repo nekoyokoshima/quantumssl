@@ -161,7 +161,7 @@ func TestHeader_Navigation(t *testing.T) {
 	assert.Contains(t, home, `<a href="/#scan" aria-current="page">Scan a host</a>`)
 	assert.Contains(t, home, `<a href="/history">History</a>`)
 	assert.Contains(t, home, `<a href="/admin">Administration</a>`)
-	assert.Contains(t, home, `<nav aria-label="Footer"><a href="/api/docs">API</a><a href="/downloads">Downloads</a></nav>`)
+	assert.Contains(t, home, `<nav aria-label="Footer"><a href="/downloads">Downloads</a></nav>`)
 	assert.Contains(t, home, `<p>QuantumSSL is an independent personal project. Grades are advisory output, not a compliance certification.</p>`)
 	assert.NotContains(t, home, "No analytics", "G50")
 	assert.Equal(t, 1, strings.Count(home, `aria-current="page"`))

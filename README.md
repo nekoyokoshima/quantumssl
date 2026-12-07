@@ -57,6 +57,7 @@ QUANTUMSSL_AUTH_MODE=none QUANTUMSSL_LISTEN=127.0.0.1:8080 QUANTUMSSL_DATA_DIR=.
 
 - **Profiles:** `cnsa2` (default; strict CNSA 2.0 for National Security Systems) or `nist` (NIST FIPS 203/204/205 and IR 8547).
 - **Formats:** `text` on a terminal, `json` when piped, `md`, `html` or `pdf`.
+- **API:** the portal's JSON API needs a token from its administrator. It is described in [`internal/server/openapi/openapi.json`](internal/server/openapi/openapi.json) (OpenAPI 3.1).
 - **Exit codes:** `0` OK, `1` `--fail-on` triggered, `2` processing error, `3` invalid input.
 
 Give it only certificates. If a file also contains a private key, the command-line tool ignores the key and never prints or stores it. The portal never stores private keys.
