@@ -690,6 +690,15 @@ func (s *Server) Sweep(ctx context.Context) {
 	}
 	s.auditMu.Unlock()
 	s.retention(ctx)
+	s.scrub(ctx)
+}
+
+// scrub empties the database's write-ahead log after deletes, so that deleted text is gone from the
+// files too (D-143). A busy log is left for the next sweep.
+func (s *Server) scrub(ctx context.Context) {
+	if _, err := s.db.Scrub(ctx); err != nil {
+		s.log.Error("scrub", "err", err)
+	}
 }
 
 // RunSweeper calls Sweep every interval until ctx ends.

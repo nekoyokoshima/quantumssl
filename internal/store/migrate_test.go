@@ -175,6 +175,30 @@ func TestMigrate_0002KeepsData(t *testing.T) {
 	assert.Empty(t, cmp.Diff(schema(t, fresh), schema(t, db)))
 }
 
+// TestMigrate_0003 adds the index that deletes need, to a database that has results with and without
+// a source; the data survives and SQLite uses the index.
+func TestMigrate_0003(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	dir := t.TempDir()
+	db := openDB(t, dir, store.Options{Migrations: firstN(t, 2, nil)})
+	src := newScan()
+	require.NoError(t, db.SaveDone(ctx, src, outcome(testNow)))
+	derived := newScan()
+	derived.Profile, derived.ReuseOf = "nist", src.ID
+	require.NoError(t, db.SaveDone(ctx, derived, outcome(testNow)))
+	require.NoError(t, db.Close())
+
+	db = openDB(t, dir, store.Options{Migrations: firstN(t, 3, nil)})
+	assert.Equal(t, 3, version(t, db))
+	got, err := db.GetScan(ctx, derived.ID)
+	require.NoError(t, err)
+	assert.Equal(t, src.ID, got.ReuseOf)
+	assert.Contains(t, schema(t, db), "scans_reuse")
+	fresh := openDB(t, t.TempDir(), store.Options{Migrations: firstN(t, 3, nil)})
+	assert.Empty(t, cmp.Diff(schema(t, fresh), schema(t, db)))
+}
+
 func TestMigrate_RefusesNewerSchema(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

@@ -266,6 +266,7 @@ func (s *Server) adminAddOptOut(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "The suffix could not be added.")
 		return
 	}
+	s.scrub(r.Context())
 	s.audit(r, p.actor, "optout.add", fmt.Sprintf("suffix %s deleted %d results", suffix, n))
 	http.Redirect(w, r, "/admin#optout", http.StatusSeeOther)
 }

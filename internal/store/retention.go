@@ -69,6 +69,17 @@ func (db *DB) TrimAudit(ctx context.Context, maxRows, batch int) (int64, error) 
 	return db.exec(ctx, `DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY id LIMIT ?)`, over)
 }
 
+// Scrub moves the write-ahead log into the database file and empties it: the log still holds earlier
+// versions of changed pages, and with them deleted text. A reader that is busy for longer than the
+// busy timeout leaves it for the next time (done is then false).
+func (db *DB) Scrub(ctx context.Context) (done bool, err error) {
+	var busy, log, moved int
+	if err := db.w.QueryRowContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`).Scan(&busy, &log, &moved); err != nil {
+		return false, err
+	}
+	return busy == 0, nil
+}
+
 func (db *DB) exec(ctx context.Context, q string, args ...any) (int64, error) {
 	res, err := db.w.ExecContext(ctx, q, args...)
 	if err != nil {
