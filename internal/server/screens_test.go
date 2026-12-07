@@ -148,8 +148,9 @@ if(r.right>b.right+1||r.left<b.left-1)hit=d(el)+' sticks out of '+d(box)+' by '+
 if(hit)bad.push(hit);});return bad;})()`
 
 // tableScrollJS lists tables that need sideways scrolling: at desktop width every table must fit
-// its box, scroll box or not (owner's final review).
-const tableScrollJS = `(function(){var bad=[];document.querySelectorAll('table').forEach(function(t){
+// its box, scroll box or not (owner's final review). The operator's own pages (.prose) must fit at every
+// width: people read the privacy policy on a phone (owner's review of the pages, 7 December 2026).
+const tableScrollJS = `(function(){var bad=[];document.querySelectorAll(window.innerWidth>=1000?'table':'.prose table').forEach(function(t){
 var box=t.closest('.table-wrap')||t.parentElement; var r=t.getBoundingClientRect(); if(r.width===0)return;
 if(t.scrollWidth>box.clientWidth+1||r.right>box.getBoundingClientRect().right+1)bad.push('table "'+((t.querySelector('caption')||{}).textContent||(box.getAttribute('aria-label')||'')).trim().slice(0,50)+'" needs sideways scrolling ('+t.scrollWidth+' px in '+box.clientWidth+' px)');});return bad;})()`
 
@@ -285,13 +286,8 @@ func captureScreen(t *testing.T, ctx context.Context, target string, width int64
 	if !nojs {
 		_, err := chromedp.Run(ctx, chromedp.Evaluate[bool](`document.fonts.ready.then(function(){return true})`, chromedp.EvalAwaitPromise))
 		require.NoError(t, err)
-		for _, js := range []string{touchJS, foreignJS, cardOverflowJS} {
+		for _, js := range []string{touchJS, foreignJS, cardOverflowJS, tableScrollJS} {
 			list, err := chromedp.Run(ctx, chromedp.Evaluate[[]string](js))
-			require.NoError(t, err)
-			problems = append(problems, list...)
-		}
-		if width >= 1000 {
-			list, err := chromedp.Run(ctx, chromedp.Evaluate[[]string](tableScrollJS))
 			require.NoError(t, err)
 			problems = append(problems, list...)
 		}
