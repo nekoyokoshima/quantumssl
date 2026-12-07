@@ -1,7 +1,6 @@
-{{/* The site footer (plan 3c §6.1, G50). About, privacy and terms come with their pages in
-Phase 6. */}}{{define "footer"}}<footer class="site-footer">
+{{/* The site footer (plan 3c §6.1, G50), with the operator's own pages (D-143). */}}{{define "footer"}}<footer class="site-footer">
 <div class="frame site-footer-inner">
 <p>QuantumSSL is an independent personal project. Grades are advisory output, not a compliance certification.</p>
-<nav aria-label="Footer"><a href="/api/docs">API</a><a href="/downloads">Downloads</a></nav>
+<nav aria-label="Footer">{{range .SitePages}}<a href="{{.Path}}">{{.Link}}</a>{{end}}<a href="/api/docs">API</a><a href="/downloads">Downloads</a></nav>
 </div>
 </footer>{{end}}

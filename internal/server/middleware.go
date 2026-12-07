@@ -34,6 +34,9 @@ func (s *Server) securityHeaders(next http.Handler) http.Handler {
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), interest-cohort=()")
 		h.Set("Cache-Control", "no-store") // static assets override it
+		if !s.public() || (!indexable[r.URL.Path] && !strings.HasPrefix(r.URL.Path, "/static/")) {
+			h.Set("X-Robots-Tag", "noindex")
+		}
 		if isHTTPS(r, s.cfg.TrustedProxies) {
 			h.Set("Strict-Transport-Security", "max-age=31536000")
 		}

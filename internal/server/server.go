@@ -448,6 +448,9 @@ var apiRoutes = []apiRoute{
 	{"GET", "/api/v1/downloads", scopeRead, func(s *Server) http.HandlerFunc { return s.apiDownloads }},
 }
 
+// public reports whether the portal runs in public mode.
+func (s *Server) public() bool { return s.cfg.Mode == ssrf.Public }
+
 // eng is the current engine.
 func (s *Server) eng() *assess.Engine { return s.engine.Load() }
 
@@ -484,6 +487,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /compare", s.requireScope(scopeRead, s.comparePage))
 	mux.HandleFunc("GET /downloads", s.requireScope(scopeRead, s.downloadsPage))
 	mux.HandleFunc("GET /downloads/{name}", s.requireScope(scopeRead, s.downloadFile))
+
+	mux.HandleFunc("GET /robots.txt", s.robots)
+	for _, p := range s.cfg.sitePages {
+		mux.HandleFunc("GET "+p.Path, s.requireScope(scopeRead, s.sitePage(p)))
+	}
 
 	mux.HandleFunc("GET /{$}", s.requireScope(scopeRead, s.homePage))
 	mux.HandleFunc("POST /scans", s.requireScope(scopeScan, s.scanForm))
@@ -587,6 +595,8 @@ type pageData struct {
 	Nav       string // the current main navigation item: scan, cert, history or empty
 	ScanBox   bool   // the header shows the compact "Scan another host" form (TLS result pages)
 	Errors    []fieldError
+	SitePages []sitePage // the operator's own pages, linked in the footer
+	Privacy   bool       // there is a privacy page to link to
 	Data      any
 }
 
@@ -601,7 +611,8 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, page
 	}
 	p := principalFrom(r)
 	d.AuthNone = s.cfg.AuthMode == AuthNone
-	d.Public = s.cfg.Mode == ssrf.Public
+	d.Public = s.public()
+	d.SitePages, d.Privacy = s.cfg.sitePages, s.hasSitePage("/privacy")
 	d.LoggedIn = p != nil && p.session != nil
 	// Public mode never links to the login page (D-099): admins go to /login directly.
 	d.ShowLogin = s.cfg.AuthMode == AuthToken && !d.LoggedIn && s.adminAllowed(r) && s.cfg.Mode != ssrf.Public

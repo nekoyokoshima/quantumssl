@@ -240,7 +240,7 @@ func TestE2E_Internal(t *testing.T) {
 
 func TestE2E_Public(t *testing.T) {
 	n := e2eNet{names: map[string]string{"e2e.example.com.": "8.8.8.8"}, routes: map[string]string{"8.8.8.8:443": s1}}
-	e := startE2E(t, []string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME=127.0.0.1",
+	e := startE2E(t, []string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_PAGES_DIR=" + testPages, "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME=127.0.0.1",
 		"QUANTUMSSL_ADMIN_CIDRS=127.0.0.0/8"}, n)
 
 	home := e.req(http.MethodGet, "/", "", "", nil)

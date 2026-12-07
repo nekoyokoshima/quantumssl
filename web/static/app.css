@@ -697,6 +697,13 @@ input[type=file]::file-selector-button {
 .caps-list > li { flex-wrap: nowrap; }
 .rule-id { flex: 0 0 112px; overflow-wrap: anywhere; }
 .rule-text { flex: 1 1 auto; min-width: 0; }
+/* The operator's own pages: about, privacy, terms, opt-out (sitepage.html). */
+.prose { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.prose > p, .prose > ul, .prose > ol { max-width: 72ch; margin: 0; }
+.prose > h2 { margin-top: var(--space-4); }
+.prose li + li { margin-top: var(--space-2); }
+.prose td { vertical-align: top; }
+
 .lines { list-style: none; margin: 0; padding: 0; }
 .lines > li { padding: var(--space-2) 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .lines > li:last-child { border-bottom: 0; }

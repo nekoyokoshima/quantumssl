@@ -80,6 +80,8 @@ type Config struct {
 	RetentionDays      int
 	DownloadsDir       string
 	DockerImage        string // QUANTUMSSL_DOCKER_IMAGE: shown as a docker pull line (G41)
+	PagesDir           string // QUANTUMSSL_PAGES_DIR: the operator's own pages (D-143)
+	sitePages          []sitePage
 
 	// raw values kept for the effective-configuration log (no secrets)
 	allowedTargets, allowedPorts, denyCIDRs string
@@ -103,7 +105,7 @@ var knownVars = []string{
 	"QUANTUMSSL_PUBLIC_UPLOAD_BURST", "QUANTUMSSL_PUBLIC_LOOKUP_RATE", "QUANTUMSSL_PUBLIC_LOOKUP_BURST",
 	"QUANTUMSSL_TARGET_INTERVAL", "QUANTUMSSL_CACHE_TTL", "QUANTUMSSL_IP_RETENTION_DAYS", "QUANTUMSSL_MAX_CONCURRENT",
 	"QUANTUMSSL_AUDIT_RETENTION_DAYS", "QUANTUMSSL_AUDIT_MAX_ROWS", "QUANTUMSSL_PUBLIC_REPORT_RATE", "QUANTUMSSL_PUBLIC_REPORT_BURST",
-	"QUANTUMSSL_PROFILE", "QUANTUMSSL_RETENTION_DAYS", "QUANTUMSSL_DOWNLOADS_DIR", "QUANTUMSSL_DOCKER_IMAGE",
+	"QUANTUMSSL_PROFILE", "QUANTUMSSL_RETENTION_DAYS", "QUANTUMSSL_DOWNLOADS_DIR", "QUANTUMSSL_DOCKER_IMAGE", "QUANTUMSSL_PAGES_DIR",
 	"QUANTUMSSL_TOKEN", "QUANTUMSSL_P12_PASSWORD",
 }
 
@@ -280,6 +282,10 @@ func LoadConfig(environ []string, o Overrides) (*Config, []string, error) {
 	if c.DockerImage = get("QUANTUMSSL_DOCKER_IMAGE", ""); c.DockerImage != "" && !dockerImageRE.MatchString(c.DockerImage) {
 		fail("QUANTUMSSL_DOCKER_IMAGE must be an image name of at most 255 letters, digits and ./:_@-")
 	}
+	c.PagesDir = get("QUANTUMSSL_PAGES_DIR", "")
+	if c.sitePages, err = loadSitePages(c.PagesDir, public); err != nil {
+		fail("%v", err)
+	}
 	defProfile := rules.CNSA2
 	if public {
 		defProfile = rules.NIST // owner's decision (D-099): the public default is NIST; CNSA 2.0 stays selectable
@@ -370,6 +376,7 @@ func (c *Config) LogValue() slog.Value {
 		slog.Int("audit_retention_days", c.AuditRetentionDays), slog.Int("audit_max_rows", c.AuditMaxRows),
 		slog.Int("public_report_rate", c.Limits.PublicReport.Per),
 		slog.String("downloads_dir", c.DownloadsDir), slog.String("docker_image", c.DockerImage),
+		slog.String("pages_dir", c.PagesDir),
 	)
 }
 

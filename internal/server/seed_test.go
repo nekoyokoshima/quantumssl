@@ -26,7 +26,7 @@ func TestSeedPortalData(t *testing.T) {
 	if dir == "" {
 		t.Skip("set QUANTUMSSL_SEED_DIR to seed a data directory for a local look at the pages")
 	}
-	cfg, _, err := LoadConfig([]string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken,
+	cfg, _, err := LoadConfig([]string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_PAGES_DIR=" + testPages, "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken,
 		"QUANTUMSSL_PUBLIC_HOSTNAME=127.0.0.1", "QUANTUMSSL_ADMIN_CIDRS=127.0.0.0/8"}, Overrides{})
 	require.NoError(t, err)
 	db, err := store.Open(context.Background(), dir, store.Options{})

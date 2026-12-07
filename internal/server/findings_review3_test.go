@@ -352,7 +352,7 @@ func TestReview3_PublicModeWarnsWithoutAdminCIDRs(t *testing.T) {
 		"QUANTUMSSL_TRUSTED_PROXIES", "10.0.0.0/16"), Overrides{})
 	require.ErrorContains(t, err, "QUANTUMSSL_ADMIN_CIDRS is required in public mode")
 	c, warnings, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu",
-		"QUANTUMSSL_TRUSTED_PROXIES", "10.0.0.0/16", "QUANTUMSSL_ADMIN_CIDRS", "ANY"), Overrides{})
+		"QUANTUMSSL_TRUSTED_PROXIES", "10.0.0.0/16", "QUANTUMSSL_ADMIN_CIDRS", "ANY", "QUANTUMSSL_PAGES_DIR", testPages), Overrides{})
 	require.NoError(t, err)
 	assert.True(t, c.AdminAny)
 	assert.Contains(t, strings.Join(warnings, "\n"), "QUANTUMSSL_ADMIN_CIDRS=any")

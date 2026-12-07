@@ -424,7 +424,7 @@ func screenShots(t *testing.T) []shot {
 	saved := resp.Header.Get("Location")
 	field, cookies = pubTS.formCSRF("/", req{})
 	pub.capture(t, "home-error", pubTS.do(req{method: http.MethodPost, path: "/scans", cookies: cookies,
-		form: url.Values{"csrf": {field}, "host": {"bad host"}, "starttls": {"smtp"}}}))
+		form: url.Values{"csrf": {field}, "host": {"bad host"}, "sni": {"mail.example.com"}}}))
 	pub.capture(t, "cert-unsaved", pubTS.formUpload(mpPart{name: "file", filename: "api-chain.pem", data: fixtureBytes(t, "mldsa87.pem")}))
 
 	return []shot{
@@ -445,6 +445,10 @@ func screenShots(t *testing.T) []shot {
 		{name: "downloads", site: in, path: "/downloads"},
 		{name: "downloads-empty", site: pub, path: "/downloads"},
 		{name: "apidocs", site: in, path: "/api/docs"},
+		{name: "about", site: pub, path: "/about"},
+		{name: "privacy", site: pub, path: "/privacy", nojs: true},
+		{name: "terms", site: pub, path: "/terms"},
+		{name: "opt-out", site: pub, path: "/opt-out"},
 		{name: "admin", site: in, path: "/admin"},
 		{name: "audit", site: in, path: "/admin/audit"},
 		{name: "login", site: in, path: "/__screens/login"},

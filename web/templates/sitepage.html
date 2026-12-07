@@ -1,0 +1,8 @@
+{{/* One of the operator's own pages (about, privacy, terms, opt-out): the file's HTML as it is, in
+the page frame (D-143). */}}{{define "frameclass"}}frame-narrow{{end}}
+{{define "content"}}
+{{template "breadcrumb" .Title}}
+<article class="prose">
+{{.Data}}
+</article>
+{{end}}

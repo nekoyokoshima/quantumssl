@@ -77,12 +77,13 @@ func check(src string) []string {
 	want(s.User == "65532:65532", "not root: user 65532:65532")
 	want(slices.Equal(s.CapDrop, []string{"ALL"}), "cap_drop: [ALL]")
 	want(slices.Equal(s.SecurityOpt, []string{"no-new-privileges:true"}), "no-new-privileges")
-	want(slices.Equal(s.Volumes, []string{"data:/var/lib/quantumssl"}), "one volume and no host folder")
+	want(slices.Equal(s.Volumes, []string{"data:/var/lib/quantumssl", "./pages:/srv/pages:ro"}), "one writable volume, and the pages read-only")
 	want(len(s.Tmpfs) == 1 && strings.HasPrefix(s.Tmpfs[0], "/tmp:") && strings.Contains(s.Tmpfs[0], "noexec"), "only /tmp in memory, noexec")
 	want(s.MemLimit != "" && s.PidsLimit > 0, "memory and process limits")
 	want(strings.HasPrefix(s.Image, "${QUANTUMSSL_IMAGE:?"), "the image must be set")
 	want(s.Environment["QUANTUMSSL_MODE"] == "public" && s.Environment["QUANTUMSSL_AUTH_MODE"] == "token", "public mode with a token")
 	want(s.Environment["QUANTUMSSL_DATA_DIR"] == "/var/lib/quantumssl", "the data folder is the volume")
+	want(s.Environment["QUANTUMSSL_PAGES_DIR"] == "/srv/pages", "the operator's own pages")
 	want(s.Environment["QUANTUMSSL_ALLOW_PRIVATE"] == "", "no private targets")
 	for _, k := range []string{"ADMIN_TOKEN", "PUBLIC_HOSTNAME", "ADMIN_CIDRS", "TRUSTED_PROXIES", "TRUSTED_EDGE", "DENY_CIDRS"} {
 		want(strings.HasPrefix(s.Environment["QUANTUMSSL_"+k], "${QUANTUMSSL_"+k+":?"), "QUANTUMSSL_"+k+" must be required (${…:?})")
@@ -109,6 +110,8 @@ func TestCompose(t *testing.T) {
 		{"read_only: true", "read_only: false"},
 		{"\"65532:65532\"", "\"0:0\""},
 		{"- data:/var/lib/quantumssl", "- /:/var/lib/quantumssl"},
+		{"- ./pages:/srv/pages:ro", "- ./pages:/srv/pages"},
+		{"QUANTUMSSL_PAGES_DIR: /srv/pages", "QUANTUMSSL_PAGES_DIR: \"\""},
 		{"cap_drop: [ALL]", "cap_drop: [NET_RAW]"},
 		{"${QUANTUMSSL_DENY_CIDRS:?", "${QUANTUMSSL_DENY_CIDRS:-"},
 		{"${QUANTUMSSL_ADMIN_TOKEN:?", "${QUANTUMSSL_ADMIN_TOKEN:-"},

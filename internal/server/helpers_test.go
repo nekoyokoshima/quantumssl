@@ -94,6 +94,9 @@ func newTestServerOpts(t *testing.T, o Options, kv ...string) *testServer {
 		if !hasKey(pairs, "QUANTUMSSL_PUBLIC_HOSTNAME") {
 			pairs = append(pairs, "QUANTUMSSL_PUBLIC_HOSTNAME", "portal.example")
 		}
+		if !hasKey(pairs, "QUANTUMSSL_PAGES_DIR") { // required in public mode (D-144)
+			pairs = append(pairs, "QUANTUMSSL_PAGES_DIR", testPages)
+		}
 		if !hasKey(pairs, "QUANTUMSSL_ADMIN_CIDRS") {
 			pairs = append(pairs, "QUANTUMSSL_ADMIN_CIDRS", "any")
 		}
@@ -267,3 +270,6 @@ func (ts *testServer) auditActions() []string {
 	}
 	return out
 }
+
+// testPages are the pages of a made-up operator.
+const testPages = "testdata/pages"

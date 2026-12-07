@@ -35,9 +35,19 @@ ok "runs as 65532, no shell"
 
 token="$(LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 48 || true)"
 [ "${#token}" = 48 ] || fail "no random token"
+# Public mode needs the operator's own pages: without them the portal must not start.
+if docker run --rm -e QUANTUMSSL_ADMIN_TOKEN="$token" -e QUANTUMSSL_MODE=public -e QUANTUMSSL_PUBLIC_HOSTNAME=localhost \
+  -e QUANTUMSSL_ADMIN_CIDRS=127.0.0.0/8 "$image" serve >"$tmp/nopages.log" 2>&1; then fail "public mode started without pages"; fi
+grep -q "QUANTUMSSL_PAGES_DIR is required" "$tmp/nopages.log" || fail "the message about the missing pages: $(tail -3 "$tmp/nopages.log")"
+mkdir "$tmp/pages"
+for p in about privacy terms opt-out; do echo "<h1>Smoke test $p</h1>" >"$tmp/pages/$p.html"; done
+chmod 755 "$tmp" "$tmp/pages" && chmod 644 "$tmp"/pages/*
+ok "public mode refuses to start without the operator's pages"
+
 QUANTUMSSL_ADMIN_TOKEN="$token" docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges \
   --tmpfs /tmp:rw,noexec,nosuid,size=16m -v "$name":/var/lib/quantumssl -p "127.0.0.1:$port:8080" \
   -e QUANTUMSSL_ADMIN_TOKEN -e QUANTUMSSL_MODE=public -e QUANTUMSSL_PUBLIC_HOSTNAME=localhost \
+  -v "$tmp/pages":/srv/pages:ro -e QUANTUMSSL_PAGES_DIR=/srv/pages \
   -e QUANTUMSSL_ADMIN_CIDRS=127.0.0.0/8 --health-interval 1s "$image" >/dev/null
 
 state=starting

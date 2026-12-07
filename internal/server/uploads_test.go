@@ -359,7 +359,7 @@ func TestUpload_KeyBeforeMalformedPart(t *testing.T) {
 func TestUpload_FormDefaults(t *testing.T) {
 	t.Parallel()
 	pub := body(t, newUploadServer(t, "QUANTUMSSL_MODE", "public").do(req{path: "/"}))
-	assert.Contains(t, pub, `<input type="checkbox" id="save" name="save" value="on">Create a shareable link (otherwise nothing is stored)</label>`)
+	assert.Contains(t, pub, `<input type="checkbox" id="save" name="save" value="on" aria-describedby="save-help">Create a shareable link (otherwise the certificate is not stored)</label>`)
 	in := newUploadServer(t, "QUANTUMSSL_ALLOWED_TARGETS", "example.com")
 	page := body(t, in.do(req{path: "/", headers: bearer(testOpsToken)}))
 	assert.Contains(t, page, `<input type="checkbox" id="save" name="save" value="on" checked>Save to history</label>`)

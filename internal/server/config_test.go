@@ -98,7 +98,7 @@ func TestLoadConfig_Values(t *testing.T) {
 
 func TestLoadConfig_Public(t *testing.T) {
 	t.Parallel()
-	c, warn, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any",
+	c, warn, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any",
 		"QUANTUMSSL_PUBLIC_API", "true", "QUANTUMSSL_ALLOWED_TARGETS", "ours.example.net",
 		"QUANTUMSSL_PUBLIC_SCAN_RATE", "20", "QUANTUMSSL_PUBLIC_SCAN_BURST", "4", "QUANTUMSSL_PUBLIC_UPLOAD_RATE", "40",
 		"QUANTUMSSL_PUBLIC_UPLOAD_BURST", "6", "QUANTUMSSL_PUBLIC_LOOKUP_RATE", "100", "QUANTUMSSL_PUBLIC_LOOKUP_BURST", "30",
@@ -116,7 +116,7 @@ func TestLoadConfig_Public(t *testing.T) {
 	assert.Contains(t, joined, "QUANTUMSSL_TRUSTED_PROXIES", "warning: no trusted proxies in public mode")
 	assert.Contains(t, joined, "limited to the allowlist (G17)")
 
-	_, warn, err = LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "10.9.0.0/16", "QUANTUMSSL_AUTH_MODE", "proxy", "QUANTUMSSL_PROXY_USER_HEADER", "X-User",
+	_, warn, err = LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "10.9.0.0/16", "QUANTUMSSL_AUTH_MODE", "proxy", "QUANTUMSSL_PROXY_USER_HEADER", "X-User",
 		"QUANTUMSSL_TRUSTED_PROXIES", "10.0.0.0/16"), Overrides{})
 	require.NoError(t, err)
 	assert.Contains(t, strings.Join(warn, "\n"), "must strip any X-User header the client sends (G19)")
@@ -144,14 +144,14 @@ func TestLoadConfig_Refusals(t *testing.T) {
 		{"none on all interfaces", []string{"QUANTUMSSL_AUTH_MODE", "none"}, "loopback listen address"},
 		{"none on 0.0.0.0", []string{"QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_LISTEN", "0.0.0.0:8080"}, "loopback listen address"},
 		{"none on [::]", []string{"QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_LISTEN", "[::]:8080"}, "loopback listen address"},
-		{"none in public", []string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_LISTEN", "127.0.0.1:8080"}, "not allowed in public mode"},
+		{"none in public", []string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_LISTEN", "127.0.0.1:8080"}, "not allowed in public mode"},
 		{"bad listen", append(tok, "QUANTUMSSL_LISTEN", "8080"), "QUANTUMSSL_LISTEN"},
 		{"bad listen port", append(tok, "QUANTUMSSL_LISTEN", ":99999"), "QUANTUMSSL_LISTEN"},
 		{"data dir", append(tok, "QUANTUMSSL_DATA_DIR", "/data?x"), "QUANTUMSSL_DATA_DIR"},
-		{"public private", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_ALLOW_PRIVATE", "true"), "ALLOW_PRIVATE"},
-		{"public revocation", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_CHECK_REVOCATION", "true"), "CHECK_REVOCATION"},
-		{"public port", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_ALLOWED_PORTS", "22"), "TLS service ports"},
-		{"public CIDR allowlist", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_ALLOWED_TARGETS", "10.0.0.0/8"), "CIDR entries"},
+		{"public private", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ALLOW_PRIVATE", "true"), "ALLOW_PRIVATE"},
+		{"public revocation", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_CHECK_REVOCATION", "true"), "CHECK_REVOCATION"},
+		{"public port", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ALLOWED_PORTS", "22"), "TLS service ports"},
+		{"public CIDR allowlist", append(tok, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ALLOWED_TARGETS", "10.0.0.0/8"), "CIDR entries"},
 		{"public api internal", append(tok, "QUANTUMSSL_PUBLIC_API", "true"), "only allowed in public mode"},
 		{"bad bool", append(tok, "QUANTUMSSL_ALLOW_PRIVATE", "maybe"), "want true or false"},
 		{"bad bool api", append(tok, "QUANTUMSSL_PUBLIC_API", "y"), "want true or false"},
@@ -187,7 +187,7 @@ func TestLoadConfig_Refusals(t *testing.T) {
 		}
 	}
 	// Several problems are reported together.
-	_, _, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_PROFILE", "x"), Overrides{})
+	_, _, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_PROFILE", "x"), Overrides{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "QUANTUMSSL_PROFILE")
 	assert.Contains(t, err.Error(), "not allowed in public mode")
@@ -235,10 +235,10 @@ func TestConfig_LogValue(t *testing.T) {
 // D-099: the public default profile is NIST; CNSA 2.0 stays selectable and configurable.
 func TestLoadConfig_PublicDefaultProfile(t *testing.T) {
 	t.Parallel()
-	c, _, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any"), Overrides{})
+	c, _, err := LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any"), Overrides{})
 	require.NoError(t, err)
 	assert.Equal(t, rules.NIST, c.Profile)
-	c, _, err = LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any", "QUANTUMSSL_PROFILE", "cnsa2"), Overrides{})
+	c, _, err = LoadConfig(env("QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME", "quantumssl.eu", "QUANTUMSSL_ADMIN_CIDRS", "any", "QUANTUMSSL_PROFILE", "cnsa2"), Overrides{})
 	require.NoError(t, err)
 	assert.Equal(t, rules.CNSA2, c.Profile)
 }
@@ -246,7 +246,7 @@ func TestLoadConfig_PublicDefaultProfile(t *testing.T) {
 // D-101: the trusted edge, the public host name and ADMIN_CIDRS=any.
 func TestLoadConfig_EdgeHostnameAdminAny(t *testing.T) {
 	t.Parallel()
-	base := []string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_ADMIN_CIDRS", "any"}
+	base := []string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_ADMIN_CIDRS", "any"}
 	c, _, err := LoadConfig(env(append(base, "QUANTUMSSL_PUBLIC_HOSTNAME", "QuantumSSL.eu., 127.0.0.1",
 		"QUANTUMSSL_TRUSTED_PROXIES", "172.18.0.0/16", "QUANTUMSSL_TRUSTED_EDGE", "104.16.0.0/13,2a06:98c0::/29")...), Overrides{})
 	require.NoError(t, err)
@@ -261,7 +261,7 @@ func TestLoadConfig_EdgeHostnameAdminAny(t *testing.T) {
 		kv   []string
 		want string
 	}{
-		{[]string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_ADMIN_CIDRS", "any"}, "QUANTUMSSL_PUBLIC_HOSTNAME is required"},
+		{[]string{"QUANTUMSSL_MODE", "public", "QUANTUMSSL_PAGES_DIR", testPages, "QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_ADMIN_CIDRS", "any"}, "QUANTUMSSL_PUBLIC_HOSTNAME is required"},
 		{append(append([]string{}, base...), "QUANTUMSSL_PUBLIC_HOSTNAME", "https://quantumssl.eu"), "QUANTUMSSL_PUBLIC_HOSTNAME entry"},
 		{append(append([]string{}, base...), "QUANTUMSSL_PUBLIC_HOSTNAME", "q.eu", "QUANTUMSSL_TRUSTED_EDGE", "104.16.0.0/13"), "needs QUANTUMSSL_TRUSTED_PROXIES"},
 		{append(append([]string{}, base...), "QUANTUMSSL_PUBLIC_HOSTNAME", "q.eu", "QUANTUMSSL_TRUSTED_PROXIES", "10.0.0.0/16", "QUANTUMSSL_TRUSTED_EDGE", "0.0.0.0/0"), "QUANTUMSSL_TRUSTED_EDGE"},

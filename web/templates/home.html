@@ -46,7 +46,7 @@
 </div>{{end}}
 {{if $.Public}}<div class="field">
 <label for="donotkeep" class="check"><input type="checkbox" id="donotkeep" name="donotkeep" value="on" aria-describedby="donotkeep-help"{{if .Form.DoNotKeep}} checked{{end}}>Do not keep this result</label>
-<p id="donotkeep-help" class="meta">The result is shown to you, is not offered to anyone looking up this host, and is deleted after one hour.</p>
+<p id="donotkeep-help" class="meta">The result is shown to you, is not offered to anyone looking up this host, and its link stops working after one hour.{{if $.Privacy}} More in the <a href="/privacy">privacy policy</a>.{{end}}</p>
 </div>{{end}}
 </div>
 </details>
@@ -95,7 +95,7 @@
 <div class="cols cols-stretch">
 <section id="cert" class="card col-half" aria-labelledby="h-upload">
 <h2 id="h-upload">Grade a certificate</h2>
-<p class="lead">Upload a certificate or chain (PEM, DER or PKCS#7, up to 1 MiB and 10 certificates). Files that contain a private key are refused and never read.</p>
+<p class="lead">Upload a certificate or chain (PEM, DER or PKCS#7, up to 1 MiB and 10 certificates). Files that contain a private key are refused and never stored.</p>
 <form class="stack" method="post" action="/certs" enctype="multipart/form-data">
 {{template "errorsummary" .UploadErrors}}
 <input type="hidden" name="csrf" value="{{$.CSRF}}">
@@ -120,7 +120,8 @@
 </fieldset>
 </div>
 </details>
-{{if $.Public}}<label for="save" class="check"><input type="checkbox" id="save" name="save" value="on"{{if .Form.Save}} checked{{end}}>Create a shareable link (otherwise nothing is stored)</label>
+{{if $.Public}}<label for="save" class="check"><input type="checkbox" id="save" name="save" value="on" aria-describedby="save-help"{{if .Form.Save}} checked{{end}}>Create a shareable link (otherwise the certificate is not stored)</label>
+<p id="save-help" class="meta">A shareable link makes the certificate's details public. Don't create one for a certificate that names a person unless you're allowed to.</p>
 {{else}}<label for="save" class="check"><input type="checkbox" id="save" name="save" value="on"{{if .Form.Save}} checked{{end}}>Save to history</label>{{end}}
 {{template "challenge" $}}
 <div><button type="submit" class="btn-secondary">Grade certificate</button></div>

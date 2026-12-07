@@ -127,7 +127,7 @@ func TestE2E_HistoryPublic(t *testing.T) {
 	dials := &atomic.Int64{}
 	n := e2eNet{names: map[string]string{"e2e.example.com.": "8.8.8.8", "dnk.example.com.": "8.8.4.4"},
 		routes: map[string]string{"8.8.8.8:443": s1, "8.8.4.4:443": s1}, dials: dials}
-	e := startE2E(t, []string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME=127.0.0.1",
+	e := startE2E(t, []string{"QUANTUMSSL_MODE=public", "QUANTUMSSL_PAGES_DIR=" + testPages, "QUANTUMSSL_ADMIN_TOKEN=" + testAdminToken, "QUANTUMSSL_PUBLIC_HOSTNAME=127.0.0.1",
 		"QUANTUMSSL_ADMIN_CIDRS=127.0.0.0/8", "QUANTUMSSL_PUBLIC_SCAN_BURST=10"}, n, func(o *Options) { o.Now = clock.Now })
 	field := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(readAll(t, e.req(http.MethodGet, "/", "", "", nil)))
 	require.NotNil(t, field)
