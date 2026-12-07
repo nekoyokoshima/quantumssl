@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -105,6 +106,74 @@ func TestChangelog(t *testing.T) {
 				t.Errorf("want %q with commits %q, got:\n%s", c.want, c.commits, b)
 			}
 		})
+	}
+}
+
+// The changelog is grouped by the word before the colon, without what users do not notice (G114).
+func TestChangelogGroups(t *testing.T) {
+	t.Parallel()
+	src, err := os.ReadFile("changelog.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changelog := func(history ...string) string {
+		dir := repo(t, history...)
+		write(t, filepath.Join(dir, "tools", "release", "changelog.sh"), string(src), 0o700)
+		var first string
+		for range 2 { // the same commit gives the same file
+			if out, err := run(dir, nil, "bash", "tools/release/changelog.sh", "0.2.0"); err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
+			b, err := os.ReadFile(filepath.Join(dir, ".release-notes", "CHANGELOG.md"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if first != "" && first != string(b) {
+				t.Fatalf("not the same twice:\n%s\n%s", first, b)
+			}
+			first = string(b)
+		}
+		return regexp.MustCompile(` \([0-9a-f]{12}\)`).ReplaceAllString(first, "")
+	}
+	got := changelog("old", "v0.1.0", "Deployment: an example", "Portal: your own pages", "Tests: gofmt", "CI: faster", "Docs: typo", "CLI: new flag",
+		"Security: a fix", "Grades: a rule", "Reports: a column: wider", "Image: smaller", "Git: the same bytes", "No colon here", "Portal: \"quotes\" & $(echo x) `y` <b> %s \\\\n")
+	want := `# QuantumSSL 0.2.0
+
+Changes since v0.1.0:
+
+## Security
+
+- A fix
+
+## Web portal
+
+- Your own pages
+- "quotes" & $(echo x) ` + "`y`" + ` <b> %s \\n
+
+## Command-line tool
+
+- New flag
+
+## Grades and reports
+
+- A rule
+- A column: wider
+
+## Installing and running
+
+- An example
+- Smaller
+
+## Other changes
+
+- Git: the same bytes
+- No colon here
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+	if got := changelog("old", "v0.1.0", "Tests: only"); !strings.HasSuffix(got, "Changes since v0.1.0:\n\nNothing that users notice.\n") {
+		t.Errorf("only tests: %s", got)
 	}
 }
 
