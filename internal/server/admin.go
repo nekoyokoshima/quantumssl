@@ -219,3 +219,61 @@ func (s *Server) adminRemoveAnchor(w http.ResponseWriter, r *http.Request) {
 	s.audit(r, principalFrom(r).actor, "anchor.remove", "sha256 "+sha)
 	http.Redirect(w, r, "/admin#anchors", http.StatusSeeOther)
 }
+
+// resultID is the scan ID in what the administrator pasted: the ID itself, or a link to the result
+// or one of its files (/scans/{id}, /scans/{id}/report?...).
+func resultID(v string) (string, bool) {
+	v = strings.TrimSpace(v)
+	if _, after, ok := strings.Cut(v, "/scans/"); ok {
+		v = after
+		if i := strings.IndexAny(v, "/?#"); i >= 0 {
+			v = v[:i]
+		}
+	}
+	return v, store.ValidID(v)
+}
+
+// adminDeleteResult is POST /admin/results/delete: deletes one result, TLS or certificate, for good
+// (D-143). The audit entry has its ID and the count, never the host or a certificate name.
+func (s *Server) adminDeleteResult(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormBody)
+	if err := r.ParseForm(); err != nil || !s.checkCSRF(r) {
+		s.fail(w, r, http.StatusForbidden, formExpired)
+		return
+	}
+	typed := clip(r.PostForm.Get("result"), 512)
+	refuse := func(status int, field, msg string) {
+		s.adminFormError(w, r, status, field, msg, adminFormValues{Result: typed})
+	}
+	id, ok := resultID(typed)
+	if !ok {
+		refuse(http.StatusBadRequest, "result", "Enter the link of a result, or its ID of 26 letters and digits.")
+		return
+	}
+	if r.PostForm.Get("confirm") != "on" {
+		refuse(http.StatusBadRequest, "confirm", "Confirm that the result is to be deleted.")
+		return
+	}
+	n, err := s.db.DeleteResult(r.Context(), id)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		refuse(http.StatusNotFound, "result", "There is no such result.")
+		return
+	case errors.Is(err, store.ErrBusy):
+		refuse(http.StatusConflict, "result", "The scan has not finished; try again when it has.")
+		return
+	case err != nil:
+		s.log.Error("delete result", "err", err)
+		s.fail(w, r, http.StatusInternalServerError, "The result could not be deleted.")
+		return
+	}
+	s.audit(r, principalFrom(r).actor, "result.delete", fmt.Sprintf("scan %s deleted %d results", id, n))
+	d, err := s.adminData(r.Context())
+	if err != nil {
+		s.log.Error("admin page", "err", err)
+		s.fail(w, r, http.StatusInternalServerError, "The administration data could not be read.")
+		return
+	}
+	d.Deleted = n
+	s.render(w, r, http.StatusOK, "admin", pageData{Title: "Administration", Data: d})
+}

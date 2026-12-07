@@ -407,6 +407,7 @@ type adminData struct {
 	Anchors       []store.TrustAnchor // internal mode only (G36)
 	Retention     RetentionStatus
 	RetentionJobs []string // the daily jobs' names, in order
+	Deleted       int64    // how many results the form has just deleted
 }
 
 func (s *Server) adminData(ctx context.Context) (adminData, error) {

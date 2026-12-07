@@ -117,6 +117,7 @@ type adminFormValues struct {
 	TokenScopes   []string
 	Suffix, Note  string
 	Label         string
+	Result        string
 }
 
 // adminFormError re-renders the administration page with a field error.

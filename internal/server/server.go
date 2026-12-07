@@ -473,6 +473,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /admin/audit", s.requireScope(scopeAdmin, s.auditPage))
 	mux.HandleFunc("POST /admin/optout", s.requireScope(scopeAdmin, s.adminAddOptOut))
 	mux.HandleFunc("POST /admin/optout/{suffix}/remove", s.requireScope(scopeAdmin, s.adminRemoveOptOut))
+	mux.HandleFunc("POST /admin/results/delete", s.requireScope(scopeAdmin, s.adminDeleteResult))
 	mux.HandleFunc("POST /admin/settings", s.requireScope(scopeAdmin, s.adminSettings))
 	mux.HandleFunc("POST /admin/anchors", s.requireScope(scopeAdmin, s.adminAddAnchors))
 	mux.HandleFunc("POST /admin/anchors/{sha256}/remove", s.requireScope(scopeAdmin, s.adminRemoveAnchor))
