@@ -24,7 +24,7 @@ sha256sum -c --ignore-missing checksums.txt    # macOS: shasum -a 256 -c --ignor
 
 The programs are not signed by Apple or Microsoft. macOS may refuse to start one that a browser downloaded: after the checks above, run `xattr -d com.apple.quarantine quantumssl`. On Windows, choose "More info" and "Run anyway".
 
-The web portal is also a container image, `ghcr.io/nekoyokoshima/quantumssl`. `deploy/compose.yaml` is an example for a public server. A public portal needs four pages of your own (about, privacy, terms and opt-out; `QUANTUMSSL_PAGES_DIR`) and does not start without them.
+The web portal is also a container image, `ghcr.io/nekoyokoshima/quantumssl`. `deploy/compose.yaml` is an example for a public server. Behind Nginx Proxy Manager and a CDN it also needs `deploy/npm-advanced.conf`: without it visitors can forge their address. A public portal needs four pages of your own (about, privacy, terms and opt-out; `QUANTUMSSL_PAGES_DIR`) and does not start without them.
 
 To build from source you need Go 1.27.4 or later and no C compiler:
 

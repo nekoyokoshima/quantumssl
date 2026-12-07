@@ -126,6 +126,33 @@ func TestCompose(t *testing.T) {
 	}
 }
 
+// NPM behind a CDN takes the visitor's address from a header that visitors can write, unless the
+// example's first line is there; and compose.yaml points to it.
+func TestNPMExample(t *testing.T) {
+	t.Parallel()
+	var rules []string
+	for line := range strings.Lines(read(t, "npm-advanced.conf")) {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			rules = append(rules, line)
+		}
+	}
+	if !slices.Contains(rules, "set_real_ip_from 127.0.0.1;") || strings.Count(strings.Join(rules, "\n"), "set_real_ip_from") != 1 {
+		t.Error("only the direct connection may say who the visitor is")
+	}
+	allow := slices.IndexFunc(rules, func(r string) bool { return strings.HasPrefix(r, "allow ") })
+	if deny := slices.Index(rules, "deny all;"); allow < 0 || deny < allow {
+		t.Error("only the CDN may connect: allow …, then deny all")
+	}
+	for _, r := range rules {
+		if strings.HasPrefix(r, "allow ") && !regexp.MustCompile(`^allow (198\.51\.100\.0/24|2001:db8:100::/48);$`).MatchString(r) {
+			t.Errorf("%s: not a documentation address", r)
+		}
+	}
+	if !strings.Contains(read(t, "compose.yaml"), "npm-advanced.conf") {
+		t.Error("compose.yaml does not mention npm-advanced.conf")
+	}
+}
+
 // .env.example names every variable of compose.yaml, with placeholders only.
 func TestEnvExample(t *testing.T) {
 	t.Parallel()
