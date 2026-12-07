@@ -181,6 +181,22 @@ func TestTargetScansAndRecent(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, []string{b, a}, []string{got[0].ID, got[1].ID})
 
+	// The per-host window (D-143): every port, and a scan that was asked for earlier but is still
+	// queued, or started late, counts.
+	ids := func(list []store.Scan, err error) (out []string) {
+		require.NoError(t, err)
+		for _, s := range list {
+			out = append(out, s.ID)
+		}
+		return out
+	}
+	since := testNow.Add(-10 * time.Minute)
+	assert.Len(t, ids(db.HostScans(ctx, "example.com", since)), 4, "both ports, and the old one is still queued")
+	require.NoError(t, db.StartScan(ctx, old, testNow.Add(-5*time.Minute)))
+	require.NoError(t, db.FailScan(ctx, old, "x", testNow))
+	assert.Contains(t, ids(db.HostScans(ctx, "example.com", since)), old, "started 5 minutes ago")
+	assert.NotContains(t, ids(db.HostScans(ctx, "example.com", testNow.Add(-4*time.Minute))), old)
+
 	recent, err := db.RecentScans(ctx, 3)
 	require.NoError(t, err)
 	require.Len(t, recent, 3)

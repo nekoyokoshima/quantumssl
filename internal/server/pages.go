@@ -280,6 +280,7 @@ type homeData struct {
 	Disabled   bool
 	Restricted bool
 	Ports      []int
+	StartTLS   []option              // the STARTTLS protocols that can be chosen; none: the field is not shown
 	Port       int                   // the port selected in the form
 	Weights    []weightRow           // the category weights of rating.yaml, largest first
 	MaxWeight  int                   // the largest weight: its bar is full, the others in proportion
@@ -331,6 +332,7 @@ func (s *Server) homeView(r *http.Request) homeData {
 	d := homeData{Disabled: s.cfg.Policy.Disabled(), Restricted: s.cfg.Policy.Restricted(), Ports: s.cfg.Policy.Ports(),
 		Weights: homeWeights(cfg.Weights), Grades: append(slices.Clone(cfg.Grades.Order), "T", "M"), Next: -1,
 		Today: s.now().UTC().Format("2 January 2006"), Form: s.defaultHomeForm()}
+	d.StartTLS = s.startTLSChoices()
 	if len(d.Ports) > 0 {
 		d.Port = d.Ports[0]
 		if slices.Contains(d.Ports, 443) {

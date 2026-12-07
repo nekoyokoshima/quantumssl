@@ -41,7 +41,7 @@
         ],
         "x-scope": "scan",
         "summary": "Queue a TLS scan",
-        "description": "Queues a scan of host:port. In public mode a visible result with the same host, port, SNI, STARTTLS and profile from the last hour is returned instead (200, cached), and keep:false stores the result unlisted for one hour (\"Do not keep\"). Inside the per-target window the existing scan is returned. The host is checked against the opt-out list, the allowlist and the SSRF rules before anything is queued.",
+        "description": "Queues a scan of host:port. In public mode a visible result with the same host, port, SNI, STARTTLS and profile from the last hour is returned instead (200, cached), and keep:false stores the result unlisted for one hour (\"Do not keep\"). In public mode a host is scanned at most once per window, whatever the port: inside it the existing scan of the same port and settings is returned, and anything else gets 429. Also in public mode, STARTTLS is accepted only on the protocol's own port. The host is checked against the opt-out list, the allowlist and the SSRF rules before anything is queued.",
         "security": [
           {
             "bearerAuth": []

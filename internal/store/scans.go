@@ -356,6 +356,16 @@ func (db *DB) TargetScans(ctx context.Context, target string, port int, since ti
 		target, port, fmtTime(since))
 }
 
+// HostScans lists the TLS scans of one host on any port that were asked for or started at or after
+// since, or are still queued or running, newest first (the per-host window, D-143: a scan that
+// waited in the queue counts from its start).
+func (db *DB) HostScans(ctx context.Context, target string, since time.Time) ([]Scan, error) {
+	at := fmtTime(since)
+	return db.listScans(ctx, `SELECT `+scanCols+` FROM scans
+  WHERE kind = 'tls' AND target = ? AND (created_at >= ? OR started_at >= ? OR status IN ('queued', 'running'))
+  ORDER BY created_at DESC, id`, target, at, at)
+}
+
 // Findings lists a scan's findings in the order they were stored.
 func (db *DB) Findings(ctx context.Context, scanID string) ([]Finding, error) {
 	rows, err := db.r.QueryContext(ctx, `SELECT action, category, item, status, detail, source_ref FROM findings WHERE scan_id = ? ORDER BY id`, scanID)

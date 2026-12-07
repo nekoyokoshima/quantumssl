@@ -151,7 +151,7 @@ func New(cfg *Config, db *store.DB, o Options) (*Server, error) {
 	}
 	l := cfg.Limits
 	s.login, s.user, s.ip = newLimiter(l.Login, o.Now), newLimiter(l.User, o.Now), newLimiter(l.IP, o.Now)
-	s.pubScan, s.pubUpload, s.pubLookup = newLimiter(l.PublicScan, o.Now), newLimiter(l.PublicUpload, o.Now), newLimiter(l.PublicLookup, o.Now)
+	s.pubScan, s.pubUpload, s.pubLookup = newStrictLimiter(l.PublicScan, o.Now), newLimiter(l.PublicUpload, o.Now), newLimiter(l.PublicLookup, o.Now)
 	s.pubScan48, s.pubUpload48 = newLimiter(wider(l.PublicScan), o.Now), newLimiter(wider(l.PublicUpload), o.Now)
 	s.pubReport = newLimiter(l.PublicReport, o.Now)
 	s.pdfSlots, s.pdfWait, s.reportTimeout = make(chan struct{}, pdfRenders), pdfWait, reportTimeout
@@ -244,10 +244,9 @@ var templateFuncs = template.FuncMap{
 		}
 		return out
 	},
-	"has":             func(list []string, v string) bool { return slices.Contains(list, v) },
-	"startTLSOptions": func() []option { return startTLSOptions },
-	"deadlineItem":    func(d rating.DeadlineView, next bool) deadlineItem { return deadlineItem{D: d, Next: next} },
-	"table":           func(caption string, cols ...string) tableData { return tableData{Caption: caption, Cols: cols} },
+	"has":          func(list []string, v string) bool { return slices.Contains(list, v) },
+	"deadlineItem": func(d rating.DeadlineView, next bool) deadlineItem { return deadlineItem{D: d, Next: next} },
+	"table":        func(caption string, cols ...string) tableData { return tableData{Caption: caption, Cols: cols} },
 	"tableQuiet": func(caption string, cols ...string) tableData {
 		return tableData{Caption: caption, Cols: cols, Quiet: true}
 	},

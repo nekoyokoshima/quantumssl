@@ -8,6 +8,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -83,6 +84,10 @@ func (s *Server) parseScanRequest(q scanRequest) (*scanInput, *httpError) {
 		if in.port == 0 {
 			in.port = def
 		}
+		// The scanner sends nothing but TLS handshakes to a port that starts with TLS (D-143).
+		if s.cfg.Mode == ssrf.Public && in.port != def {
+			return nil, badRequest("STARTTLS works only on the protocol's own port (%d for %s).", def, in.starttls).onField("starttls")
+		}
 	}
 	if in.port == 0 {
 		in.port = 443
@@ -105,6 +110,21 @@ func (s *Server) parseScanRequest(q scanRequest) (*scanInput, *httpError) {
 		return nil, badRequest("The profile must be cnsa2 or nist.").onField("profile")
 	}
 	return in, nil
+}
+
+// startTLSChoices are the STARTTLS protocols the form offers: in public mode only those whose own
+// port may be scanned (D-143), in internal mode all.
+func (s *Server) startTLSChoices() []option {
+	if s.cfg.Mode != ssrf.Public {
+		return startTLSOptions
+	}
+	var out []option
+	for _, o := range startTLSOptions {
+		if slices.Contains(s.cfg.Policy.Ports(), tlsprobe.StartTLSPorts[o.Value]) {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // submitScan runs plan §4 steps 2-5 in the plan's order: the disabled check, the opt-out hook
@@ -154,7 +174,7 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 			}
 			derive = d
 		}
-		id, existing, reuse, herr := s.window(r.Context(), in)
+		id, existing, reuse, herr := s.window(r.Context(), in, derive)
 		switch {
 		case herr != nil:
 			return "", false, herr
@@ -162,9 +182,6 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 			return id, true, nil
 		}
 		j.reuseOf = reuse
-		if j.reuseOf == "" {
-			j.reuseOf = derive // another profile inside the cache TTL: graded from the stored probe
-		}
 	}
 	if !s.allowSubmit(w, r, "scan") {
 		return "", false, &httpError{status: http.StatusTooManyRequests} // the response is written
@@ -189,12 +206,42 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 		sc.ExpiresAt = sc.CreatedAt.Add(doNotKeepFor)
 	}
 	err := s.q.add(j, true, func() error {
+		// Vetting takes a moment, in which others may have asked for the same host: look again under
+		// the queue's lock, which every new scan takes (D-143).
+		if s.cfg.Mode == ssrf.Public && j.reuseOf == "" {
+			recent, err := s.db.HostScans(r.Context(), target, s.now().Add(-s.cfg.TargetInterval))
+			if err != nil {
+				return err
+			}
+			if len(recent) > 0 {
+				return errWindowTaken
+			}
+		}
 		if err := s.db.CreateScan(r.Context(), sc); err != nil {
 			return err
 		}
 		j.id = sc.ID
 		return nil
 	})
+	if errors.Is(err, errWindowTaken) {
+		id, existing, reuse, herr := s.window(r.Context(), in, "")
+		switch {
+		case herr != nil:
+			return "", false, herr
+		case existing:
+			return id, true, nil
+		case reuse == "": // gone again in between (deleted)
+			return "", false, &httpError{status: http.StatusTooManyRequests, retry: s.cfg.TargetInterval, msg: msgWindowBusy}
+		}
+		j.reuseOf, j.vetted, sc.ReuseOf = reuse, nil, reuse // graded from the other scan: no connection
+		err = s.q.add(j, true, func() error {
+			if err := s.db.CreateScan(r.Context(), sc); err != nil {
+				return err
+			}
+			j.id = sc.ID
+			return nil
+		})
+	}
 	switch {
 	case errors.Is(err, ErrQueueFull):
 		return "", false, &httpError{status: http.StatusServiceUnavailable, msg: "The scan queue is full; try again shortly.", retry: 30 * time.Second}
@@ -220,20 +267,25 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 // msgWindowBusy is the per-target window's refusal (G16, review 4 R4-L1).
 const msgWindowBusy = "This host was scanned recently with other settings; try again later."
 
-// window is the public per-target window (plan §4 step 2a, G16). It applies to everyone. Inside
-// QUANTUMSSL_TARGET_INTERVAL: the same settings and profile reuse that scan; the same settings with
-// the other profile give a derived scan graded from the stored probe; other SNI or STARTTLS give
-// 429. A "Do not keep" scan is never handed to another request: a request whose only recent scan
+// errWindowTaken: another request stored a scan of the host while this one was being vetted.
+var errWindowTaken = errors.New("server: the host was scanned a moment ago")
+
+// window is the public per-host window (plan §4 step 2a, G16; per host and not per port since
+// D-143). It applies to everyone. Inside QUANTUMSSL_TARGET_INTERVAL: the same port, settings and
+// profile reuse that scan; the same with the other profile give a derived scan graded from the
+// stored probe (or from derive, the cache's older probe); another port, SNI or STARTTLS give 429. A "Do not keep" scan is never handed to another request: a request whose only recent scan
 // with the same settings is one gets its own derived scan instead (G30).
-func (s *Server) window(ctx context.Context, in *scanInput) (id string, existing bool, reuseOf string, herr *httpError) {
+func (s *Server) window(ctx context.Context, in *scanInput, derive string) (id string, existing bool, reuseOf string, herr *httpError) {
 	since := s.now().Add(-s.cfg.TargetInterval)
-	recent, err := s.db.TargetScans(ctx, in.host.String(), in.port, since)
+	recent, err := s.db.HostScans(ctx, in.host.String(), since)
 	if err != nil {
 		s.log.Error("target scans", "err", err)
 		return "", false, "", &httpError{status: http.StatusInternalServerError, msg: "The scan could not be queued."}
 	}
+	otherPort := false
 	for _, sc := range recent { // newest first
-		if sc.Kind != "tls" {
+		if sc.Port != in.port {
+			otherPort = true
 			continue
 		}
 		if sc.SNI != in.sni || sc.StartTLS != in.starttls {
@@ -263,6 +315,12 @@ func (s *Server) window(ctx context.Context, in *scanInput) (id string, existing
 				reuseOf = sc.ReuseOf // always derive from the scan that probed
 			}
 		}
+	}
+	if reuseOf == "" {
+		reuseOf = derive // another profile inside the cache TTL: graded from the stored probe
+	}
+	if reuseOf == "" && otherPort {
+		return "", false, "", &httpError{status: http.StatusTooManyRequests, retry: s.cfg.TargetInterval, msg: msgWindowBusy}
 	}
 	return "", false, reuseOf, nil
 }
@@ -319,6 +377,9 @@ func (s *Server) scanForm(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/scans/"+id, http.StatusSeeOther)
 			return
 		}
+	}
+	if herr.field == "starttls" && len(s.startTLSChoices()) == 0 {
+		herr.field = "" // the form has no such field to show it at
 	}
 	if herr.field != "" && r.PathValue("id") == "" {
 		s.homeFormError(w, r, scanFormKind, herr, scanFormValues(s, r))

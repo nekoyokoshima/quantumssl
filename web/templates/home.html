@@ -38,12 +38,12 @@
 <p id="sni-help" class="meta">The server name to send, when it differs from the host name.</p>
 {{template "fielderror" (fieldErr "sni" $.Errors)}}
 </div>
-<div class="field">
+{{if .StartTLS}}<div class="field">
 <label for="starttls">STARTTLS</label>
-<select id="starttls" name="starttls"{{with (fieldErr "starttls" $.Errors).Msg}} aria-invalid="true" aria-describedby="starttls-error starttls-help"{{else}} aria-describedby="starttls-help"{{end}}><option value="">None</option>{{range startTLSOptions}}<option value="{{.Value}}"{{if eq .Value $.Data.Form.StartTLS}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+<select id="starttls" name="starttls"{{with (fieldErr "starttls" $.Errors).Msg}} aria-invalid="true" aria-describedby="starttls-error starttls-help"{{else}} aria-describedby="starttls-help"{{end}}><option value="">None</option>{{range .StartTLS}}<option value="{{.Value}}"{{if eq .Value $.Data.Form.StartTLS}} selected{{end}}>{{.Name}}</option>{{end}}</select>
 <p id="starttls-help" class="meta">For mail, directory and database servers: choose the port that offers STARTTLS above.</p>
 {{template "fielderror" (fieldErr "starttls" $.Errors)}}
-</div>
+</div>{{end}}
 {{if $.Public}}<div class="field">
 <label for="donotkeep" class="check"><input type="checkbox" id="donotkeep" name="donotkeep" value="on" aria-describedby="donotkeep-help"{{if .Form.DoNotKeep}} checked{{end}}>Do not keep this result</label>
 <p id="donotkeep-help" class="meta">The result is shown to you, is not offered to anyone looking up this host, and is deleted after one hour.</p>

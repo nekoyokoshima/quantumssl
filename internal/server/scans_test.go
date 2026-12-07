@@ -112,10 +112,18 @@ type netEnv struct {
 	block   chan struct{} // dials wait for this or their context
 	first   chan struct{} // closed at the first dial
 	once    sync.Once
+	hold    chan struct{} // lookups wait for this; waiting counts them
+	waiting atomic.Int64
 }
 
 func (n *netEnv) LookupNetIP(_ context.Context, _, host string) ([]netip.Addr, error) {
 	n.mu.Lock()
+	if hold := n.hold; hold != nil {
+		n.mu.Unlock()
+		n.waiting.Add(1)
+		<-hold
+		n.mu.Lock()
+	}
 	defer n.mu.Unlock()
 	n.lookups = append(n.lookups, host)
 	list, ok := n.answers[host]

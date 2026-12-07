@@ -54,7 +54,6 @@ func TestFormErrors(t *testing.T) {
 		{"address in public mode", url.Values{"host": {"8.8.8.8"}}, http.StatusUnprocessableEntity, "host"},
 		{"port not a number", url.Values{"host": {"www.example.com"}, "port": {"abc"}}, http.StatusBadRequest, "port"},
 		{"port out of range", url.Values{"host": {"www.example.com"}, "port": {"99999"}}, http.StatusBadRequest, "port"},
-		{"starttls", url.Values{"host": {"www.example.com"}, "starttls": {"nope"}}, http.StatusBadRequest, "starttls"},
 		{"sni address", url.Values{"host": {"www.example.com"}, "sni": {"8.8.8.8"}}, http.StatusBadRequest, "sni"},
 		{"profile", url.Values{"host": {"www.example.com"}, "profile": {"x"}}, http.StatusBadRequest, "profile"},
 	} {
@@ -69,15 +68,23 @@ func TestFormErrors(t *testing.T) {
 	}
 	_, page := post(url.Values{"host": {hostile}})
 	assert.NotContains(t, page, "<b>", "the typed value is escaped")
-	_, page = post(url.Values{"host": {"www.example.com"}, "starttls": {"nope"}, "sni": {"mail.example.com"}})
+	_, page = post(url.Values{"host": {"www.example.com"}, "sni": {"8.8.8.8"}})
 	assert.Contains(t, page, `<details class="disclosure" open>`, "More options opens for its own fields")
-	assert.Contains(t, page, `value="mail.example.com"`)
+	assert.Contains(t, page, `value="8.8.8.8"`)
+	resp, page := post(url.Values{"host": {"www.example.com"}, "starttls": {"nope"}})
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	assert.NotContains(t, page, `href="#starttls"`, "public mode has no STARTTLS field (D-143), so no link to one")
+	in := newTestServer(t, "QUANTUMSSL_AUTH_MODE", "none", "QUANTUMSSL_LISTEN", "127.0.0.1:8080", "QUANTUMSSL_ALLOWED_TARGETS", "example.com")
+	field, cookies := in.formCSRF("/", req{})
+	resp = in.do(req{method: http.MethodPost, path: "/scans", cookies: cookies, form: url.Values{"csrf": {field}, "host": {"www.example.com"}, "starttls": {"nope"}}})
+	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	fieldErrorShown(t, "starttls", body(t, resp), "starttls", "STARTTLS must be one of smtp, imap, pop3, ftp, ldap or postgres.")
 	_, page = post(url.Values{"host": {"bad host"}, "profile": {"cnsa2"}, "donotkeep": {"on"}})
 	assert.Contains(t, page, `value="cnsa2" checked>`, "the profile is kept")
 	assert.Contains(t, page, `name="donotkeep" value="on" aria-describedby="donotkeep-help" checked>`)
 
 	// The compact header form posts to the same handler: its errors show on the home form.
-	resp, page := post(url.Values{"host": {"bad host"}})
+	resp, page = post(url.Values{"host": {"bad host"}})
 	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
 	assert.Contains(t, page, `<form class="card scan-form" method="post" action="/scans">`)
 
