@@ -33,6 +33,7 @@ Repo: `github.com/nekoyokoshima/quantumssl` (Apache-2.0). CI and releases run in
 - Toolchain: Go 1.27.4 (`toolchain go1.27.4` in go.mod). Lint and test tools are pinned in `tools/go.mod`; run them with `go tool -modfile=tools/go.mod <tool>`.
 - Test: `go test ./...` (CI: `go test -race -coverprofile=cover.out ./...`; on Linux `-race` needs `CGO_ENABLED=1`, builds stay `CGO_ENABLED=0`, see DECISIONS D-050)
 - Coverage gates (spec/TESTING.md §7): `go test -coverprofile=cover.out ./... && go run -C tools ./covercheck "$PWD/cover.out"`
+- `RATING_GUIDE.md` is the public rating guide that `/about` links to; `TestPublicRatingGuide` compares its version and its rules with `rating.yaml`. A rule change needs both it and `spec/pqc-rating-guide.md`
 - One case: `go test ./internal/rating -run 'TestCaps/R7'`
 - Golden files: `make golden` (`go test ./internal/rating ./internal/cli ./internal/report ./internal/tlsprobe -update`), then review the diff. The status snapshots (`statuses.golden` in `internal/rating` and `internal/cli`, `testenv_statuses.golden`) pin every grade, score and finding status: a wording or remedy change must leave them byte-identical
 - Fixtures: `go generate ./internal/certs` (writes certificates only; then `go test ./internal/cli -update` and review). One set only, leaving the others as they are: `cd internal/certs && go run ./testdata/gen -out ./testdata/certs -only hostile` (or `-only unicode`, D-109)

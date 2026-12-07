@@ -2,7 +2,7 @@
 
 Post-quantum readiness, graded.
 
-QuantumSSL grades TLS endpoints and certificates against NSA advisory PP-26-4956, "Immediate Actions to Push Toward Post-Quantum". It uses the SSL Labs rating method, adapted to that advisory. You get a letter grade, what lowered it, and what to change.
+QuantumSSL grades TLS endpoints and certificates against NSA advisory PP-26-4956, "Immediate Actions to Push Toward Post-Quantum". It uses the SSL Labs rating method, adapted to that advisory; [`RATING_GUIDE.md`](RATING_GUIDE.md) explains every rule. You get a letter grade, what lowered it, and what to change.
 
 It is one program: a command-line tool for macOS, Windows and Linux, and a web portal (`quantumssl serve`).
 

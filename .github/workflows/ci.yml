@@ -23,6 +23,7 @@ on:
       - "LICENSE"
       - "NOTICE"
       - "THIRD_PARTY_NOTICES.md"
+      - "RATING_GUIDE.md" # a test compares it with rating.yaml
   # From release.yml on v* tags: both jobs, without a cache.
   workflow_call:
 
