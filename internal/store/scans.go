@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -356,14 +357,30 @@ func (db *DB) TargetScans(ctx context.Context, target string, port int, since ti
 		target, port, fmtTime(since))
 }
 
-// HostScans lists the TLS scans of one host on any port that were asked for or started at or after
-// since, or are still queued or running, newest first (the per-host window, D-143: a scan that
-// waited in the queue counts from its start).
-func (db *DB) HostScans(ctx context.Context, target string, since time.Time) ([]Scan, error) {
-	at := fmtTime(since)
-	return db.listScans(ctx, `SELECT `+scanCols+` FROM scans
-  WHERE kind = 'tls' AND target = ? AND (created_at >= ? OR started_at >= ? OR status IN ('queued', 'running'))
-  ORDER BY created_at DESC, id`, target, at, at)
+// HostScans lists the TLS scans in which one of names was the host or the server name sent (SNI), on
+// any port, that were asked for or started at or after since, or are still queued or running, newest
+// first (the per-host window, D-143: a scan that waited in the queue counts from its start, and a
+// server is the same one whichever field its name was typed into, R8-M2). It looks at everything that
+// is recent through indexes and then at the names, so a long history costs nothing (R8-L4).
+func (db *DB) HostScans(ctx context.Context, since time.Time, names ...string) ([]Scan, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	in := "(?" + strings.Repeat(", ?", len(names)-1) + ")"
+	args := []any{fmtTime(since), fmtTime(since)}
+	for range 2 {
+		for _, n := range names {
+			args = append(args, n)
+		}
+	}
+	// INDEXED BY: left to itself, SQLite reads every ID for the UNION. CROSS JOIN: it keeps this order, the
+	// recent scans first.
+	return db.listScans(ctx, `SELECT `+scanCols+` FROM (SELECT id AS recent FROM scans INDEXED BY scans_created WHERE created_at >= ?
+    UNION SELECT id FROM scans INDEXED BY scans_started WHERE started_at >= ?
+    UNION SELECT id FROM scans INDEXED BY scans_status WHERE status IN ('queued', 'running'))
+  CROSS JOIN scans ON id = recent
+  WHERE kind = 'tls' AND (target IN `+in+` OR sni IN `+in+`)
+  ORDER BY created_at DESC, id`, args...) // #nosec G202 -- only question marks are added
 }
 
 // Findings lists a scan's findings in the order they were stored.

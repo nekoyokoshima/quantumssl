@@ -61,6 +61,7 @@ func TestRetention_Boundaries(t *testing.T) {
 	old := ts.putScan(now.AddDate(0, 0, -365).Add(-time.Second), store.StatusDone, nil)
 	edge := ts.putScan(now.AddDate(0, 0, -365), store.StatusDone, nil)
 	oldQueued := ts.putScan(now.AddDate(-2, 0, 0), store.StatusQueued, nil)
+	ts.s.q.active[oldQueued.ID] = true // it has a job; without one the sweep marks it failed (R8-M1)
 	oldRunning := ts.putScan(now.AddDate(-2, 0, 0), store.StatusRunning, nil)
 	expired := ts.putScan(now.Add(-2*time.Hour), store.StatusDone, func(s *store.Scan) { s.Listed, s.ExpiresAt = false, now })
 	notYet := ts.putScan(now.Add(-2*time.Hour), store.StatusDone, func(s *store.Scan) { s.Listed, s.ExpiresAt = false, now.Add(time.Second) })

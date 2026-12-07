@@ -2,8 +2,11 @@ package store
 
 import (
 	"context"
+	"crypto/x509"
 	"database/sql"
+	"encoding/pem"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 )
@@ -43,6 +46,61 @@ func (db *DB) AddOptOut(ctx context.Context, o OptOut) (deleted int64, err error
 		return err
 	})
 	return deleted, err
+}
+
+// DeleteOptedOutSANs deletes the finished TLS results that show a server certificate with a name under
+// an opt-out suffix, whatever host was scanned. Only certificates seen at or after since are looked at.
+func (db *DB) DeleteOptedOutSANs(ctx context.Context, since time.Time) (deleted int64, err error) {
+	list, err := db.OptOuts(ctx)
+	if err != nil || len(list) == 0 {
+		return 0, err
+	}
+	shas, err := db.leavesUnder(ctx, list, since)
+	if err != nil {
+		return 0, err
+	}
+	for _, sha := range shas {
+		n, err := db.exec(ctx, `DELETE FROM scans WHERE kind = 'tls' AND status IN ('done', 'error') AND id IN
+  (SELECT scan_id FROM scan_certificates WHERE cert_sha256 = ? AND position = 0)`, sha)
+		if err != nil {
+			return deleted, err
+		}
+		deleted += n
+	}
+	return deleted, nil
+}
+
+// leavesUnder are the server certificates (position 0 of a TLS result's chains) with a DNS name under
+// one of the suffixes.
+func (db *DB) leavesUnder(ctx context.Context, list []OptOut, since time.Time) ([]string, error) {
+	rows, err := db.r.QueryContext(ctx, `SELECT c.sha256, c.pem FROM certificates c WHERE c.last_seen >= ? AND EXISTS
+  (SELECT 1 FROM scan_certificates sc JOIN scans s ON s.id = sc.scan_id
+   WHERE sc.cert_sha256 = c.sha256 AND sc.position = 0 AND s.kind = 'tls')`, fmtTime(since))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var sha, text string
+		if err := rows.Scan(&sha, &text); err != nil {
+			return nil, err
+		}
+		block, _ := pem.Decode([]byte(text))
+		if block == nil {
+			continue
+		}
+		c, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			continue // as when the scan finished: its names could not be read either
+		}
+		if slices.ContainsFunc(c.DNSNames, func(san string) bool {
+			return slices.ContainsFunc(list, func(o OptOut) bool { return MatchSAN(san, o.Suffix) })
+		}) {
+			out = append(out, sha)
+		}
+	}
+	return out, rows.Err()
 }
 
 // RemoveOptOut deletes a suffix.

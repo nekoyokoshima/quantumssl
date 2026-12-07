@@ -1,7 +1,7 @@
 package server
 
-// Phase 6 security review (review 8): tests that prove findings. Each one failed before its
-// t.Skip was added; remove the skip together with the fix.
+// Phase 6 security review (review 8): tests that prove findings. Each one failed before the
+// fix (D-149).
 
 import (
 	"context"
@@ -38,7 +38,6 @@ func review8Post(ctx context.Context, remote, csrf string, cookies []*http.Cooki
 // the retention jobs skip queued rows and "Delete a result" refuses them, so nobody can scan that host
 // again until the portal restarts.
 func TestReview8_HangingUpBlocksAHostUntilRestart(t *testing.T) {
-	t.Skip("review 8: R8-M1, waiting for the owner's decision")
 	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
 	go func() {
 		for range e.done { // the workers must not wait for this test
@@ -83,7 +82,6 @@ func TestReview8_HangingUpBlocksAHostUntilRestart(t *testing.T) {
 // Names of somebody else that point to the same server (a wildcard record, a public service that
 // answers with the address in the name) together with the SNI field scan one host again and again: the server sees its own name every time.
 func TestReview8_SameHostThroughTheSNI(t *testing.T) {
-	t.Skip("review 8: R8-M2, waiting for the owner's decision")
 	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
 	first := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"www.example.com"}}))
 	require.Equal(t, store.StatusDone, e.wait(first).Status)
@@ -106,7 +104,6 @@ func TestReview8_SameHostThroughTheSNI(t *testing.T) {
 // that has the shortened address. The privacy policy says that the scan "appears in our audit log",
 // and abuse reports are answered from it.
 func TestReview8_HangingUpSkipsTheAuditEntry(t *testing.T) {
-	t.Skip("review 8: R8-L1, waiting for the owner's decision")
 	n := &netEnv{answers: map[string][]string{"www.example.com.": {"8.8.8.8"}}}
 	ts := newTestServerOpts(t, Options{Resolver: n, Dialer: n}, "QUANTUMSSL_MODE", "public") // no workers
 	field, cookies := ts.formCSRF("/", req{})
@@ -128,7 +125,6 @@ func TestReview8_HangingUpSkipsTheAuditEntry(t *testing.T) {
 // (facts of the privacy policy). The result is, but its certificates, with every name in them, stay
 // until the next daily run.
 func TestReview8_DoNotKeepLeavesTheCertificates(t *testing.T) {
-	t.Skip("review 8: R8-L2, waiting for the owner's decision")
 	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
 	e.s.Sweep(t.Context()) // today's daily run is done
 	id := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"www.example.com"}, "donotkeep": {"on"}}))
@@ -144,7 +140,6 @@ func TestReview8_DoNotKeepLeavesTheCertificates(t *testing.T) {
 // is not stored or shown." That is checked when a scan finishes. A result that was stored before the
 // domain was blocked stays, and is shown and found by the lookup for up to a year.
 func TestReview8_OptOutLeavesEarlierCertificateMatches(t *testing.T) {
-	t.Skip("review 8: R8-L3, waiting for the owner's decision")
 	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
 	id := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"alt.example.com"}}))
 	require.Equal(t, store.StatusDone, e.wait(id).Status)
@@ -154,15 +149,75 @@ func TestReview8_OptOutLeavesEarlierCertificateMatches(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, e.do(req{path: "/scans/" + id}).StatusCode, "the result shows the certificate of www.example.com, which is blocked")
 }
 
-// R8-I1: with a window longer than one hour (allowed up to 24h), a "Do not keep" scan is deleted
-// before its window ends, and the host can be scanned again. Not with the default of 10 minutes.
+// R8-I1: with a window longer than one hour, a "Do not keep" scan was deleted before its window ended,
+// and the host could be scanned again. Fixed: the window is at most that hour.
 func TestReview8_DoNotKeepEndsALongWindow(t *testing.T) {
-	t.Skip("review 8: R8-I1, waiting for the owner's decision")
-	e := newScanEnv(t, "QUANTUMSSL_MODE", "public", "QUANTUMSSL_TARGET_INTERVAL", "3h")
-	id := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"www.example.com"}, "donotkeep": {"on"}}))
+	t.Parallel()
+	load := func(interval string) error {
+		_, _, err := LoadConfig(env("QUANTUMSSL_ADMIN_TOKEN", testAdminToken, "QUANTUMSSL_TARGET_INTERVAL", interval), Overrides{})
+		return err
+	}
+	require.NoError(t, load("1h"))
+	require.ErrorContains(t, load("61m"), "QUANTUMSSL_TARGET_INTERVAL must be a duration from 1m0s to 1h0m0s")
+}
+
+// R8-M1, the second line of defence: a queued row without a job, however it came about, is marked failed
+// at the next sweep, and a scan that the queue knows is left alone.
+func TestReview8_SweepFailsQueuedRowsWithoutAJob(t *testing.T) {
+	t.Parallel()
+	n := &netEnv{answers: map[string][]string{"www.example.com.": {"8.8.8.8"}, "alt.example.com.": {"8.8.4.4"}}}
+	ts := newTestServerOpts(t, Options{Resolver: n, Dialer: n}, "QUANTUMSSL_MODE", "public") // no workers
+	orphan := ts.putScan(ts.clock.Now(), store.StatusQueued, func(s *store.Scan) { s.Target = "alt.example.com" })
+	field, cookies := ts.formCSRF("/", req{})
+	known := scanID(t, ts.do(req{method: http.MethodPost, path: "/scans", cookies: cookies, form: url.Values{"csrf": {field}, "host": {"www.example.com"}}}))
+
+	ts.s.recovering.Store(true)
+	ts.s.Sweep(t.Context())
+	got, err := ts.db.GetScan(t.Context(), orphan.ID)
+	require.NoError(t, err)
+	assert.Equal(t, store.StatusQueued, got.Status, "after a restart the scans are still being queued again")
+
+	ts.s.recovering.Store(false)
+	ts.s.Sweep(t.Context())
+	got, err = ts.db.GetScan(t.Context(), orphan.ID)
+	require.NoError(t, err)
+	assert.Equal(t, store.StatusError, got.Status)
+	got, err = ts.db.GetScan(t.Context(), known)
+	require.NoError(t, err)
+	assert.Equal(t, store.StatusQueued, got.Status)
+	ts.clock.advance(11 * time.Minute)
+	resp := ts.do(req{method: http.MethodPost, path: "/scans", cookies: cookies, form: url.Values{"csrf": {field}, "host": {"alt.example.com"}}})
+	assert.Equal(t, http.StatusSeeOther, resp.StatusCode, "the host can be scanned again")
+}
+
+// R8-M2, the other way round: a scan that sent the host's name as SNI holds the host's window too.
+func TestReview8_SNIFirst(t *testing.T) {
+	t.Parallel()
+	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
+	first := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"alt.example.com"}, "sni": {"www.example.com"}}))
+	require.Equal(t, store.StatusDone, e.wait(first).Status)
+	resp := e.submitFrom("198.51.100.2:1", url.Values{"host": {"www.example.com"}})
+	assert.Equal(t, http.StatusTooManyRequests, resp.StatusCode)
+	assert.Equal(t, first, scanID(t, e.submitFrom("198.51.100.3:1", url.Values{"host": {"alt.example.com"}, "sni": {"www.example.com"}})), "the same request gets the stored result")
+	e.clock.advance(11 * time.Minute)
+	assert.Equal(t, http.StatusSeeOther, e.submitFrom("198.51.100.2:1", url.Values{"host": {"www.example.com"}}).StatusCode)
+}
+
+// R8-L3: a result stored while the suffix was being added is found by the next daily run, certificates
+// that nothing uses go with the results, and results without a name under the suffix stay.
+func TestReview8_DailyRunFindsCertificatesOfOptedOutNames(t *testing.T) {
+	t.Parallel()
+	e := newScanEnv(t, "QUANTUMSSL_MODE", "public")
+	id := scanID(t, e.submitFrom("198.51.100.1:1", url.Values{"host": {"alt.example.com"}}))
 	require.Equal(t, store.StatusDone, e.wait(id).Status)
-	e.clock.advance(61 * time.Minute)
+	_, err := e.db.AddOptOut(t.Context(), store.OptOut{Suffix: "other.example", CreatedBy: "admin", CreatedAt: e.clock.Now()})
+	require.NoError(t, err)
 	e.s.Sweep(t.Context())
-	resp := e.submitFrom("198.51.100.2:1", url.Values{"host": {"www.example.com"}, "donotkeep": {"on"}})
-	assert.Equal(t, http.StatusTooManyRequests, resp.StatusCode, "61 minutes into a window of 3 hours")
+	require.Equal(t, http.StatusOK, e.do(req{path: "/scans/" + id}).StatusCode, "another domain's opt-out")
+	_, err = e.db.AddOptOut(t.Context(), store.OptOut{Suffix: "www.example.com", CreatedBy: "admin", CreatedAt: e.clock.Now()})
+	require.NoError(t, err) // the store alone: as if the scan had finished a moment later
+	e.clock.advance(25 * time.Hour)
+	e.s.Sweep(t.Context())
+	assert.Equal(t, http.StatusNotFound, e.do(req{path: "/scans/" + id}).StatusCode)
+	assert.Zero(t, e.count("certificates"))
 }

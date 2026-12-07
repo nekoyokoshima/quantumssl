@@ -15,28 +15,28 @@ var ErrBusy = errors.New("store: the scan has not finished")
 // deleted if one of them is still queued or running (ErrBusy), or if there is no such result.
 func (db *DB) DeleteResult(ctx context.Context, id string) (deleted int64, err error) {
 	err = db.writeTx(ctx, func(tx *sql.Tx) error {
-		var root string
-		err := tx.QueryRowContext(ctx, `SELECT COALESCE(reuse_of, id) FROM scans WHERE id = ?`, id).Scan(&root)
+		var origin string
+		err := tx.QueryRowContext(ctx, `SELECT COALESCE(origin, id) FROM scans WHERE id = ?`, id).Scan(&origin)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		const family = ` (id = ? OR id = ? OR reuse_of = ?)`
+		const family = ` (id = ? OR origin = ?)`
 		var open int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM scans WHERE status IN ('queued', 'running') AND`+family,
-			id, root, root).Scan(&open); err != nil {
+			id, origin).Scan(&open); err != nil {
 			return err
 		}
 		if open > 0 {
 			return ErrBusy
 		}
-		shas, err := familyCertificates(ctx, tx, id, root)
+		shas, err := familyCertificates(ctx, tx, id, origin)
 		if err != nil {
 			return err
 		}
-		res, err := tx.ExecContext(ctx, `DELETE FROM scans WHERE`+family, id, root, root)
+		res, err := tx.ExecContext(ctx, `DELETE FROM scans WHERE`+family, id, origin)
 		if err != nil {
 			return err
 		}
@@ -54,9 +54,9 @@ func (db *DB) DeleteResult(ctx context.Context, id string) (deleted int64, err e
 	return deleted, err
 }
 
-func familyCertificates(ctx context.Context, tx *sql.Tx, id, root string) ([]string, error) {
+func familyCertificates(ctx context.Context, tx *sql.Tx, id, origin string) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT cert_sha256 FROM scan_certificates
-  WHERE scan_id IN (SELECT id FROM scans WHERE id = ? OR id = ? OR reuse_of = ?)`, id, root, root)
+  WHERE scan_id IN (SELECT id FROM scans WHERE id = ? OR origin = ?)`, id, origin)
 	if err != nil {
 		return nil, err
 	}

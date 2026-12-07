@@ -107,7 +107,7 @@ func TestLimits_OneScanWhenManyAskAtOnce(t *testing.T) {
 	close(gate)
 	wg.Wait()
 	fresh := 0
-	rows, err := e.db.HostScans(t.Context(), "www.example.com", e.clock.Now().Add(-time.Hour))
+	rows, err := e.db.HostScans(t.Context(), e.clock.Now().Add(-time.Hour), "www.example.com")
 	require.NoError(t, err)
 	for _, sc := range rows {
 		if sc.ReuseOf == "" {

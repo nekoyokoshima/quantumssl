@@ -359,7 +359,7 @@ func (s *Server) handleUpload(api bool) http.HandlerFunc {
 			Source: "portal", SubmittedBy: p.actor, ToolVersion: version.Get().Version, RulesVersion: s.eng().Rules.Version,
 			RatingVersion: s.eng().Rating.Config().Version, CreatedAt: s.now(),
 			Listed: s.cfg.Mode != ssrf.Public} // public uploads are permalink-only (G32)
-		if err := s.db.SaveDone(r.Context(), sc, o); err != nil {
+		if err := s.db.SaveDone(writeCtx(r), sc, o); err != nil {
 			msg := msgNotStored
 			if errors.Is(err, store.ErrTooLarge) {
 				msg = msgTooLarge

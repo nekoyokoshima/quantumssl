@@ -1,7 +1,7 @@
 package store_test
 
-// Phase 6 security review (review 8): tests that prove findings. Each one failed before its
-// t.Skip was added; remove the skip together with the fix.
+// Phase 6 security review (review 8): tests that prove findings. Each one failed before the
+// fix (D-149).
 
 import (
 	"bytes"
@@ -33,7 +33,6 @@ func review8History(t *testing.T, db *store.DB, n int) {
 // for every request, and once more while the queue's lock is held, which every worker and every other
 // visitor needs. The query it replaced took the same time however long the history is.
 func TestReview8_HostScansReadsTheWholeHistory(t *testing.T) {
-	t.Skip("review 8: R8-L4, waiting for the owner's decision")
 	ctx := context.Background()
 	cost := func(n int) time.Duration {
 		db := openDB(t, t.TempDir(), store.Options{})
@@ -41,7 +40,7 @@ func TestReview8_HostScansReadsTheWholeHistory(t *testing.T) {
 		best := time.Hour
 		for range 20 {
 			start := time.Now()
-			rows, err := db.HostScans(ctx, "www.example.com", testNow)
+			rows, err := db.HostScans(ctx, testNow, "www.example.com")
 			require.NoError(t, err)
 			require.Empty(t, rows)
 			best = min(best, time.Since(start))
@@ -56,7 +55,6 @@ func TestReview8_HostScansReadsTheWholeHistory(t *testing.T) {
 // through reuse_of, which is cleared when the scan that probed is deleted: after one hour if it was a
 // "Do not keep" scan. A sibling with the same certificates then stays, and the page says "Deleted: 1 result".
 func TestReview8_DeleteMissesSiblingsOfADeletedSource(t *testing.T) {
-	t.Skip("review 8: R8-I2, waiting for the owner's decision")
 	ctx := context.Background()
 	db := openDB(t, t.TempDir(), store.Options{})
 	src := newScan()
@@ -80,10 +78,9 @@ func TestReview8_DeleteMissesSiblingsOfADeletedSource(t *testing.T) {
 
 // R8-L5: secure_delete overwrites a deleted cell, not the old copies that SQLite leaves in the unused
 // part of a page when it splits a page and moves cells. About one in 1,000 deleted host names stays
-// readable in an index page after the delete and the scrub, until that page is written anew. CompactOnce
-// runs only once, so nothing clears it later.
+// readable in an index page after the delete and the scrub, until that page is written anew. Fixed: the
+// file is rewritten every 30 days, not once.
 func TestReview8_SplitPagesKeepDeletedHostNames(t *testing.T) {
-	t.Skip("review 8: R8-L5, waiting for the owner's decision")
 	ctx := context.Background()
 	dir := t.TempDir()
 	db := openDB(t, dir, store.Options{})
@@ -104,6 +101,9 @@ func TestReview8_SplitPagesKeepDeletedHostNames(t *testing.T) {
 	done, err := db.Scrub(ctx)
 	require.NoError(t, err)
 	require.True(t, done)
+	ran, err := db.Compact(ctx, 0) // the portal does it every 30 days
+	require.NoError(t, err)
+	require.True(t, ran)
 	b, err := os.ReadFile(filepath.Join(dir, store.FileName)) // #nosec G304 -- a test's temporary folder
 	require.NoError(t, err)
 	for i := 0; i < len(hosts); i += 2 {

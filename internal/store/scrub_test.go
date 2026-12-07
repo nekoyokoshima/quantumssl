@@ -70,7 +70,7 @@ func TestDeletedTextIsGoneFromTheFiles(t *testing.T) {
 
 // D-146: text that an earlier version deleted without overwriting it is cleared once, also when the
 // temporary folder is useless, as the container's small one is for a large database.
-func TestCompactOnce(t *testing.T) {
+func TestCompact(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	dir := filepath.Join(t.TempDir(), "it's data") // the folder's name is quoted
@@ -90,7 +90,7 @@ func TestCompactOnce(t *testing.T) {
 	require.NoError(t, db.Close())
 
 	db = openDB(t, dir, store.Options{})
-	ran, err := db.CompactOnce(ctx)
+	ran, err := db.Compact(ctx, 30*24*time.Hour)
 	require.NoError(t, err)
 	assert.True(t, ran)
 	assert.Zero(t, onDisk(t, dir, marker))
@@ -103,9 +103,9 @@ func TestCompactOnce(t *testing.T) {
 	require.NoError(t, db.Close())
 
 	db = openDB(t, dir, store.Options{})
-	ran, err = db.CompactOnce(ctx)
+	ran, err = db.Compact(ctx, 30*24*time.Hour)
 	require.NoError(t, err)
-	assert.False(t, ran, "once")
+	assert.False(t, ran, "not again within the 30 days")
 	files, err := os.ReadDir(dir)
 	require.NoError(t, err)
 	for _, f := range files {

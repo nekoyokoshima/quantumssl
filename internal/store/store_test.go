@@ -191,11 +191,11 @@ func TestTargetScansAndRecent(t *testing.T) {
 		return out
 	}
 	since := testNow.Add(-10 * time.Minute)
-	assert.Len(t, ids(db.HostScans(ctx, "example.com", since)), 4, "both ports, and the old one is still queued")
+	assert.Len(t, ids(db.HostScans(ctx, since, "example.com")), 4, "both ports, and the old one is still queued")
 	require.NoError(t, db.StartScan(ctx, old, testNow.Add(-5*time.Minute)))
 	require.NoError(t, db.FailScan(ctx, old, "x", testNow))
-	assert.Contains(t, ids(db.HostScans(ctx, "example.com", since)), old, "started 5 minutes ago")
-	assert.NotContains(t, ids(db.HostScans(ctx, "example.com", testNow.Add(-4*time.Minute))), old)
+	assert.Contains(t, ids(db.HostScans(ctx, since, "example.com")), old, "started 5 minutes ago")
+	assert.NotContains(t, ids(db.HostScans(ctx, testNow.Add(-4*time.Minute), "example.com")), old)
 
 	recent, err := db.RecentScans(ctx, 3)
 	require.NoError(t, err)

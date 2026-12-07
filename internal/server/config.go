@@ -271,7 +271,8 @@ func LoadConfig(environ []string, o Overrides) (*Config, []string, error) {
 		PublicLookup: Rate{Per: num("QUANTUMSSL_PUBLIC_LOOKUP_RATE", "60", 1, 10000), Period: time.Minute, Burst: num("QUANTUMSSL_PUBLIC_LOOKUP_BURST", "20", 1, 1000)},
 		PublicReport: Rate{Per: num("QUANTUMSSL_PUBLIC_REPORT_RATE", "60", 1, 10000), Period: time.Hour, Burst: num("QUANTUMSSL_PUBLIC_REPORT_BURST", "10", 1, 1000)},
 	}
-	c.TargetInterval = dur("QUANTUMSSL_TARGET_INTERVAL", "10m", time.Minute, 24*time.Hour)
+	// At most an hour: a "Do not keep" scan is deleted then, and its window would end early (R8-I1).
+	c.TargetInterval = dur("QUANTUMSSL_TARGET_INTERVAL", "10m", time.Minute, doNotKeepFor)
 	c.CacheTTL = dur("QUANTUMSSL_CACHE_TTL", "1h", time.Minute, 7*24*time.Hour)
 	c.IPRetentionDays = num("QUANTUMSSL_IP_RETENTION_DAYS", "30", 1, 365)
 	c.AuditRetentionDays = num("QUANTUMSSL_AUDIT_RETENTION_DAYS", "90", 7, 3650)

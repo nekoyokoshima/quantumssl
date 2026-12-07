@@ -4,7 +4,8 @@
 # before every build (its own changelog does not exist in snapshot mode), uses it as the text of
 # the GitHub release, and adds it to checksums.txt and to the release's files.
 # The word before the colon in a commit's subject decides its heading (CLAUDE.md); Tests:, CI: and
-# Docs: are left out. Headings approved by the owner (G114).
+# Docs: are left out. Headings approved by the owner (G114). Control characters are dropped: a carriage
+# return in a subject could write headings of its own (R8-I3).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 version="${1:?usage: changelog.sh <version>}"
@@ -17,7 +18,7 @@ prev="$(git describe --tags --abbrev=0 "${match[@]}" 'HEAD^' 2>/dev/null || true
   echo
   if [ -n "$prev" ]; then echo "Changes since $prev:"; else echo "First release. Changes:"; fi
   echo
-  git log --reverse --no-merges --abbrev=12 --format='%h %s' "${prev:+$prev..}HEAD" | LC_ALL=C awk '
+  git log --reverse --no-merges --abbrev=12 --format='%h %s' "${prev:+$prev..}HEAD" | LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C awk '
     BEGIN {
       n = split("Security|Web portal|Command-line tool|Grades and reports|Installing and running|Other changes", heading, "|")
       group["Security"] = 1; group["Portal"] = 2; group["CLI"] = 3; group["Grades"] = 4; group["Reports"] = 4

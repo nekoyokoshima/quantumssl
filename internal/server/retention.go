@@ -2,11 +2,14 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nekoyokoshima/quantumssl/internal/store"
 )
 
 // Retention jobs (docs/plans/phase-3b.md §13). They run in the sweeper on the injected clock.
@@ -75,7 +78,15 @@ func (s *Server) daily(ctx context.Context, now time.Time) []retentionJob {
 		{"scans", func(ctx context.Context, b int) (int64, error) {
 			return s.db.DeleteScansBefore(ctx, now.AddDate(0, 0, -days), b)
 		}},
-		{"opted_out", s.db.DeleteOptedOut},
+		{"opted_out", func(ctx context.Context, b int) (int64, error) {
+			n, err := s.db.DeleteOptedOut(ctx, b)
+			if err != nil || n >= int64(b) {
+				return n, err
+			}
+			// A scan that was finishing while the suffix was added, with its certificate (R8-L3).
+			m, err := s.db.DeleteOptedOutSANs(ctx, now.Add(-2*retentionDaily))
+			return n + m, err
+		}},
 		{"certificates", s.db.DeleteOrphanCertificates},
 		{"anonymous_ips", func(ctx context.Context, b int) (int64, error) {
 			return s.db.ClearAnonymousIPs(ctx, now.AddDate(0, 0, -s.cfg.IPRetentionDays), b)
@@ -136,6 +147,12 @@ func (s *Server) retention(ctx context.Context) {
 	}
 	if every["expired"] > 0 {
 		s.log.Info("retention: expired results deleted", "count", every["expired"])
+		// Their certificates go with them, not with the next daily run (R8-L2).
+		certs := []retentionJob{{"certificates", s.db.DeleteOrphanCertificates}}
+		if _, err := s.runJobs(ctx, certs, 0, deadline, every); err != nil {
+			fail(err)
+			return
+		}
 	}
 	last, err := s.lastDaily(ctx)
 	if err != nil {
@@ -177,6 +194,40 @@ func (s *Server) retention(ctx context.Context) {
 	st.status = RetentionStatus{LastDaily: now, NextDaily: now.Add(retentionDaily), Counts: pending}
 	st.pending, st.next = nil, 0
 	st.mu.Unlock()
+	if ran, err := s.db.Compact(ctx, CompactEvery); err != nil {
+		s.log.Warn("the database file could not be compacted", "err", err)
+	} else if ran {
+		s.log.Info("database file compacted")
+	}
+}
+
+// CompactEvery is how often the database file is rewritten, which clears what secure_delete does not
+// reach (R8-L5).
+const CompactEvery = 30 * 24 * time.Hour
+
+// failOrphans marks queued scans failed that the queue does not know: nothing would ever run them, and
+// the per-host window would count them for ever (R8-M1). Scans being queued again after a restart are
+// left alone.
+func (s *Server) failOrphans(ctx context.Context) {
+	if s.recovering.Load() {
+		return
+	}
+	queued, err := s.db.ScansByStatus(ctx, store.StatusQueued)
+	if err != nil {
+		s.log.Error("sweep: queued scans", "err", err)
+		return
+	}
+	for _, sc := range queued {
+		if s.q.knows(sc.ID) {
+			continue
+		}
+		switch err := s.db.FailScan(ctx, sc.ID, msgFailed, s.now()); {
+		case err == nil:
+			s.log.Warn("sweep: a queued scan without a job was marked failed", "id", sc.ID)
+		case !errors.Is(err, store.ErrConflict): // it ran in the meantime
+			s.log.Error("sweep: queued scans", "err", err)
+		}
+	}
 }
 
 // Retention returns the jobs' status for the admin page.

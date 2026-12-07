@@ -689,6 +689,7 @@ func (s *Server) Sweep(ctx context.Context) {
 		}
 	}
 	s.auditMu.Unlock()
+	s.failOrphans(ctx)
 	s.retention(ctx)
 	s.scrub(ctx)
 }

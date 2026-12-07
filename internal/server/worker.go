@@ -162,6 +162,14 @@ func (j *job) capKeys() []string {
 	return ks
 }
 
+// knows reports whether the queue holds or runs a scan. A row is stored and its job added under the same
+// lock, so a stored scan that is not known here has no job.
+func (q *queue) knows(id string) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.active[id]
+}
+
 // size is the number of queued jobs (tests and /admin).
 func (q *queue) size() int {
 	q.mu.Lock()

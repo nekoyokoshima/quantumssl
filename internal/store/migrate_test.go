@@ -199,6 +199,25 @@ func TestMigrate_0003(t *testing.T) {
 	assert.Empty(t, cmp.Diff(schema(t, fresh), schema(t, db)))
 }
 
+// TestMigrate_0004 gives every stored result its origin: the scan that probed, or itself.
+func TestMigrate_0004(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	db := openDB(t, dir, store.Options{Migrations: firstN(t, 3, nil)})
+	for _, v := range [][2]string{{"'a'", "NULL"}, {"'b'", "'a'"}} {
+		require.NoError(t, store.RawExec(db, `INSERT INTO scans (id, kind, target, profile, source, submitted_by, tool_version, rules_version, rating_version, created_at, status, reuse_of)
+  VALUES (`+v[0]+`, 'tls', 'h', 'nist', 'portal', 'x', 't', 't', 't', '2026-12-01', 'done', `+v[1]+`)`)) // #nosec G202 -- fixed test values
+	}
+	require.NoError(t, db.Close())
+	db = openDB(t, dir, store.Options{Migrations: firstN(t, 4, nil)})
+	assert.Equal(t, 4, version(t, db))
+	rows, err := store.RawQuery(db, `SELECT id, origin FROM scans ORDER BY id`)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"a\ta", "b\ta"}, rows)
+	fresh := openDB(t, t.TempDir(), store.Options{Migrations: firstN(t, 4, nil)})
+	assert.Empty(t, cmp.Diff(schema(t, fresh), schema(t, db)))
+}
+
 func TestMigrate_RefusesNewerSchema(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

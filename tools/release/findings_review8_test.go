@@ -1,7 +1,7 @@
 package release
 
-// Phase 6 security review (review 8): tests that prove findings. Each one failed before its
-// t.Skip was added; remove the skip together with the fix.
+// Phase 6 security review (review 8): tests that prove findings. Each one failed before the
+// fix (D-149).
 
 import (
 	"os"
@@ -13,7 +13,6 @@ import (
 // R8-I3: git keeps a carriage return inside a commit subject, and Markdown ends a line there. One
 // commit can so write its own headings and entries into the notes of a release.
 func TestReview8_SubjectWritesItsOwnHeadings(t *testing.T) {
-	t.Skip("review 8: R8-I3, waiting for the owner's decision")
 	src, err := os.ReadFile("changelog.sh")
 	if err != nil {
 		t.Fatal(err)

@@ -173,7 +173,7 @@ func (s *Server) adminAddAnchors(w http.ResponseWriter, r *http.Request) {
 		shas = append(shas, c.SHA256)
 	}
 	s.anchorMu.Lock()
-	added, err := s.db.AddTrustAnchors(r.Context(), list)
+	added, err := s.db.AddTrustAnchors(writeCtx(r), list)
 	if err == nil {
 		err = s.reloadTrust(r.Context())
 	}
@@ -202,7 +202,7 @@ func (s *Server) adminRemoveAnchor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.anchorMu.Lock()
-	err := s.db.RemoveTrustAnchor(r.Context(), sha)
+	err := s.db.RemoveTrustAnchor(writeCtx(r), sha)
 	if err == nil {
 		err = s.reloadTrust(r.Context())
 	}
@@ -254,7 +254,7 @@ func (s *Server) adminDeleteResult(w http.ResponseWriter, r *http.Request) {
 		refuse(http.StatusBadRequest, "confirm", "Confirm that the result is to be deleted.")
 		return
 	}
-	n, err := s.db.DeleteResult(r.Context(), id)
+	n, err := s.db.DeleteResult(writeCtx(r), id)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		refuse(http.StatusNotFound, "result", "There is no such result.")
@@ -267,7 +267,7 @@ func (s *Server) adminDeleteResult(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "The result could not be deleted.")
 		return
 	}
-	s.scrub(r.Context())
+	s.scrub(writeCtx(r))
 	s.audit(r, principalFrom(r).actor, "result.delete", fmt.Sprintf("scan %s deleted %d results", id, n))
 	d, err := s.adminData(r.Context())
 	if err != nil {

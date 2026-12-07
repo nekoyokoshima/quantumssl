@@ -256,7 +256,7 @@ func (s *Server) adminAddOptOut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := principalFrom(r)
-	n, err := s.db.AddOptOut(r.Context(), store.OptOut{Suffix: suffix, Note: note, CreatedBy: p.actor, CreatedAt: s.now()})
+	n, err := s.db.AddOptOut(writeCtx(r), store.OptOut{Suffix: suffix, Note: note, CreatedBy: p.actor, CreatedAt: s.now()})
 	switch {
 	case errors.Is(err, store.ErrExists):
 		optErr(http.StatusConflict, "osuffix", "That suffix is already on the opt-out list.")
@@ -266,7 +266,20 @@ func (s *Server) adminAddOptOut(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "The suffix could not be added.")
 		return
 	}
-	s.scrub(r.Context())
+	// Results of other names that show a certificate of the domain, and the certificates that nothing uses
+	// any more (R8-L3). After the suffix is stored, so a scan that finishes now is refused.
+	m, err := s.db.DeleteOptedOutSANs(writeCtx(r), time.Time{})
+	n += m
+	if err == nil {
+		_, err = s.runJobs(writeCtx(r), []retentionJob{{"certificates", s.db.DeleteOrphanCertificates}}, 0, s.wall().Add(s.retBudget), map[string]int64{})
+	}
+	s.scrub(writeCtx(r))
+	if err != nil {
+		s.audit(r, p.actor, "optout.add", fmt.Sprintf("suffix %s deleted %d results, then failed", suffix, n))
+		s.log.Error("add opt-out: results with its certificates", "err", err)
+		s.fail(w, r, http.StatusInternalServerError, "The suffix was added, but not every result that shows its certificates could be deleted. Remove the suffix and add it again.")
+		return
+	}
 	s.audit(r, p.actor, "optout.add", fmt.Sprintf("suffix %s deleted %d results", suffix, n))
 	http.Redirect(w, r, "/admin#optout", http.StatusSeeOther)
 }
@@ -283,7 +296,7 @@ func (s *Server) adminRemoveOptOut(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	switch err := s.db.RemoveOptOut(r.Context(), suffix); {
+	switch err := s.db.RemoveOptOut(writeCtx(r), suffix); {
 	case errors.Is(err, store.ErrNotFound):
 		s.notFound(w, r)
 		return

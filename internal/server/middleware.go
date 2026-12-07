@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -104,9 +105,14 @@ func (s *Server) logIP(r *http.Request, actor string) string {
 	return a.String()
 }
 
+// writeCtx is the context for what a request stores: it goes on when the client hangs up (review 8). A
+// write that is cancelled at the wrong moment can be stored and still report an error, and then
+// what belongs to it is missing: the job of a scan (R8-M1) or its audit entry (R8-L1).
+func writeCtx(r *http.Request) context.Context { return context.WithoutCancel(r.Context()) }
+
 // audit writes an audit entry (plan §10). detail never holds a secret or user content.
 func (s *Server) audit(r *http.Request, actor, action, detail string) {
-	if err := s.db.Audit(r.Context(), store.AuditEntry{At: s.now(), Actor: actor, ClientIP: s.logIP(r, actor),
+	if err := s.db.Audit(writeCtx(r), store.AuditEntry{At: s.now(), Actor: actor, ClientIP: s.logIP(r, actor),
 		Action: action, Detail: detail}); err != nil {
 		s.log.Error("audit", "action", action, "err", err)
 	}

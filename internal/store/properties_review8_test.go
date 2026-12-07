@@ -35,7 +35,7 @@ func TestReview8_CompactHelper(t *testing.T) {
 	}
 	db := openDB(t, dir, store.Options{})
 	fmt.Println("ready")
-	_, err := db.CompactOnce(context.Background())
+	_, err := db.Compact(context.Background(), time.Hour)
 	require.NoError(t, err)
 	fmt.Println("finished")
 }
@@ -67,7 +67,7 @@ func review8CheckAfter(t *testing.T, dir, when string) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"ok"}, rows, when)
 	assert.Equal(t, "2500", count(t, db, "scans"), when)
-	_, err = db.CompactOnce(ctx) // the next start
+	_, err = db.Compact(ctx, time.Hour) // the next start
 	require.NoError(t, err, when)
 	assert.Zero(t, onDisk(t, dir, review8Marker), when)
 	files, err := os.ReadDir(dir)
@@ -118,7 +118,7 @@ func TestReview8_CompactCancelled(t *testing.T) {
 		review8OldDatabase(t, dir)
 		db := openDB(t, dir, store.Options{})
 		ctx, cancel := context.WithTimeout(context.Background(), wait)
-		_, _ = db.CompactOnce(ctx)
+		_, _ = db.Compact(ctx, time.Hour)
 		cancel()
 		require.NoError(t, db.Audit(context.Background(), store.AuditEntry{At: testNow, Actor: "server", Action: "server.start"}), "the writer still works")
 		require.NoError(t, db.Close())

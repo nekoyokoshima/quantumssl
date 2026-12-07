@@ -64,6 +64,14 @@ type scanInput struct {
 	keep     bool
 }
 
+// names are the host names a scan is about: the host, and the server name that is sent, if it differs.
+func (in *scanInput) names() []string {
+	if in.sni == "" || in.sni == in.host.String() {
+		return []string{in.host.String()}
+	}
+	return []string{in.host.String(), in.sni}
+}
+
 func (s *Server) parseScanRequest(q scanRequest) (*scanInput, *httpError) {
 	h, err := ssrf.ParseHost(strings.TrimSpace(q.Host))
 	if err != nil {
@@ -209,7 +217,7 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 		// Vetting takes a moment, in which others may have asked for the same host: look again under
 		// the queue's lock, which every new scan takes (D-143).
 		if s.cfg.Mode == ssrf.Public && j.reuseOf == "" {
-			recent, err := s.db.HostScans(r.Context(), target, s.now().Add(-s.cfg.TargetInterval))
+			recent, err := s.db.HostScans(r.Context(), s.now().Add(-s.cfg.TargetInterval), in.names()...)
 			if err != nil {
 				return err
 			}
@@ -217,7 +225,7 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 				return errWindowTaken
 			}
 		}
-		if err := s.db.CreateScan(r.Context(), sc); err != nil {
+		if err := s.db.CreateScan(writeCtx(r), sc); err != nil {
 			return err
 		}
 		j.id = sc.ID
@@ -235,7 +243,7 @@ func (s *Server) submitScan(w http.ResponseWriter, r *http.Request, in *scanInpu
 		}
 		j.reuseOf, j.vetted, sc.ReuseOf = reuse, nil, reuse // graded from the other scan: no connection
 		err = s.q.add(j, true, func() error {
-			if err := s.db.CreateScan(r.Context(), sc); err != nil {
+			if err := s.db.CreateScan(writeCtx(r), sc); err != nil {
 				return err
 			}
 			j.id = sc.ID
@@ -273,19 +281,20 @@ var errWindowTaken = errors.New("server: the host was scanned a moment ago")
 // window is the public per-host window (plan §4 step 2a, G16; per host and not per port since
 // D-143). It applies to everyone. Inside QUANTUMSSL_TARGET_INTERVAL: the same port, settings and
 // profile reuse that scan; the same with the other profile give a derived scan graded from the
-// stored probe (or from derive, the cache's older probe); another port, SNI or STARTTLS give 429. A "Do not keep" scan is never handed to another request: a request whose only recent scan
+// stored probe (or from derive, the cache's older probe); another port, SNI or STARTTLS give 429, and
+// so does another name for the host when one of the two names was typed or sent as SNI (R8-M2). A "Do not keep" scan is never handed to another request: a request whose only recent scan
 // with the same settings is one gets its own derived scan instead (G30).
 func (s *Server) window(ctx context.Context, in *scanInput, derive string) (id string, existing bool, reuseOf string, herr *httpError) {
 	since := s.now().Add(-s.cfg.TargetInterval)
-	recent, err := s.db.HostScans(ctx, in.host.String(), since)
+	recent, err := s.db.HostScans(ctx, since, in.names()...)
 	if err != nil {
 		s.log.Error("target scans", "err", err)
 		return "", false, "", &httpError{status: http.StatusInternalServerError, msg: "The scan could not be queued."}
 	}
-	otherPort := false
+	other := false
 	for _, sc := range recent { // newest first
-		if sc.Port != in.port {
-			otherPort = true
+		if sc.Port != in.port || sc.Target != in.host.String() {
+			other = true
 			continue
 		}
 		if sc.SNI != in.sni || sc.StartTLS != in.starttls {
@@ -319,7 +328,7 @@ func (s *Server) window(ctx context.Context, in *scanInput, derive string) (id s
 	if reuseOf == "" {
 		reuseOf = derive // another profile inside the cache TTL: graded from the stored probe
 	}
-	if reuseOf == "" && otherPort {
+	if reuseOf == "" && other {
 		return "", false, "", &httpError{status: http.StatusTooManyRequests, retry: s.cfg.TargetInterval, msg: msgWindowBusy}
 	}
 	return "", false, reuseOf, nil

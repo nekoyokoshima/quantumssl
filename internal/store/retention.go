@@ -39,9 +39,11 @@ func (db *DB) DeleteOptedOut(ctx context.Context, batch int) (int64, error) {
 
 // DeleteOrphanCertificates deletes certificates that no scan refers to.
 func (db *DB) DeleteOrphanCertificates(ctx context.Context, batch int) (int64, error) {
-	return db.exec(ctx, `DELETE FROM certificates WHERE sha256 IN (SELECT c.sha256 FROM certificates c
-  WHERE NOT EXISTS (SELECT 1 FROM scan_certificates sc WHERE sc.cert_sha256 = c.sha256) LIMIT ?)`, batch)
+	return db.exec(ctx, deleteOrphans+` LIMIT ?)`, batch)
 }
+
+const deleteOrphans = `DELETE FROM certificates WHERE sha256 IN (SELECT c.sha256 FROM certificates c
+  WHERE NOT EXISTS (SELECT 1 FROM scan_certificates sc WHERE sc.cert_sha256 = c.sha256)`
 
 // ClearAnonymousIPs removes the client address from audit entries older than before whose
 // address was stored truncated: actor "anonymous" or "-" (SPEC §9.7, D-095). The entries stay.

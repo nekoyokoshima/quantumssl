@@ -493,7 +493,7 @@ func (s *Server) adminCreateToken(w http.ResponseWriter, r *http.Request) {
 	tok, h := s.NewToken()
 	p := principalFrom(r)
 	st := &store.Token{ID: store.NewID(), Name: name, Hash: h, Scopes: scopes, CreatedBy: p.actor, CreatedAt: s.now()}
-	if err := s.db.CreateToken(r.Context(), st); err != nil {
+	if err := s.db.CreateToken(writeCtx(r), st); err != nil {
 		s.log.Error("create token", "err", err)
 		tokenErr(http.StatusConflict, "tname", "The token could not be created (is the name unique?).")
 		return
@@ -519,7 +519,7 @@ func (s *Server) adminRevokeToken(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r)
 		return
 	}
-	err := s.db.RevokeToken(r.Context(), id, s.now())
+	err := s.db.RevokeToken(writeCtx(r), id, s.now())
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		s.notFound(w, r)
