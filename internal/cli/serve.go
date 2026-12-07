@@ -54,6 +54,13 @@ func (a *App) runServe(ctx context.Context, o server.Overrides) error {
 		return &exitError{code: ExitScanError, err: err}
 	}
 	defer db.Close()
+	start := time.Now()
+	switch ran, err := db.CompactOnce(ctx); {
+	case err != nil: // not a reason to stay down: the next start tries again
+		log.Warn("the database file could not be compacted; data deleted by an earlier version may still be in it", "err", err)
+	case ran:
+		log.Info("database file compacted once, to clear data deleted by earlier versions", "duration_ms", time.Since(start).Milliseconds())
+	}
 	srv, err := server.New(cfg, db, server.Options{Logger: log})
 	if err != nil {
 		return &exitError{code: ExitScanError, err: err}

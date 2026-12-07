@@ -68,6 +68,51 @@ func TestDeletedTextIsGoneFromTheFiles(t *testing.T) {
 	assert.Zero(t, onDisk(t, dir, host))
 }
 
+// D-146: text that an earlier version deleted without overwriting it is cleared once, also when the
+// temporary folder is useless, as the container's small one is for a large database.
+func TestCompactOnce(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	dir := filepath.Join(t.TempDir(), "it's data") // the folder's name is quoted
+	db := openDB(t, dir, store.Options{})
+	require.NoError(t, store.RawExec(db, "PRAGMA secure_delete = 0")) // as versions before 0.2.0 wrote
+	const marker = "marker-old.example"
+	for range 500 {
+		require.NoError(t, db.Audit(ctx, store.AuditEntry{At: testNow, Actor: "anonymous", Action: "scan.create", Detail: marker}))
+	}
+	keep := newScan()
+	require.NoError(t, db.SaveDone(ctx, keep, outcome(testNow)))
+	_, err := db.DeleteAuditBefore(ctx, testNow.Add(time.Hour), 1000)
+	require.NoError(t, err)
+	_, err = db.Scrub(ctx)
+	require.NoError(t, err)
+	require.Positive(t, onDisk(t, dir, marker), "deleted, and still in the file")
+	require.NoError(t, db.Close())
+
+	db = openDB(t, dir, store.Options{})
+	ran, err := db.CompactOnce(ctx)
+	require.NoError(t, err)
+	assert.True(t, ran)
+	assert.Zero(t, onDisk(t, dir, marker))
+	got, err := db.GetScan(ctx, keep.ID)
+	require.NoError(t, err)
+	assert.Equal(t, "A", got.Grade, "the data is the same")
+	rows, err := store.RawQuery(db, "PRAGMA integrity_check")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"ok"}, rows)
+	require.NoError(t, db.Close())
+
+	db = openDB(t, dir, store.Options{})
+	ran, err = db.CompactOnce(ctx)
+	require.NoError(t, err)
+	assert.False(t, ran, "once")
+	files, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	for _, f := range files {
+		assert.True(t, strings.HasPrefix(f.Name(), store.FileName), "no copy is left behind: %s", f.Name())
+	}
+}
+
 // BenchmarkCleanup measures what secure_delete costs: go test ./internal/store -run '^$' -bench Cleanup -benchtime 1x
 func BenchmarkCleanup(b *testing.B) {
 	ctx := context.Background()
