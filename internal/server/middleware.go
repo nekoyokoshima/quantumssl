@@ -64,8 +64,9 @@ func (w *statusWriter) Write(b []byte) (int, error) {
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // accessLog logs one line per request (plan §10): request ID (also sent as X-Request-Id),
-// method, route pattern (never the query or body), status, duration, actor and client IP. In
-// public mode an anonymous client's IP is truncated (G24).
+// method, route pattern (never the query or body), status, duration and actor. No client address,
+// not even a truncated one: this log is limited by size and not by time, so nothing in it may have
+// a retention period (D-143). Addresses are in the audit log only.
 func (s *Server) accessLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := s.now()
@@ -83,11 +84,11 @@ func (s *Server) accessLog(next http.Handler) http.Handler {
 			pattern = "(unmatched)"
 		}
 		s.log.Info("request", "id", id, "method", r.Method, "route", pattern, "status", sw.status,
-			"duration_ms", s.now().Sub(start).Milliseconds(), "actor", actor, "client_ip", s.logIP(r, actor))
+			"duration_ms", s.now().Sub(start).Milliseconds(), "actor", actor)
 	})
 }
 
-// logIP is the client address as logged and audited (§9.7, §10, G24): truncated for anonymous
+// logIP is the client address as audited (§9.7, §10): truncated for anonymous
 // visitors, full for authenticated actors.
 func (s *Server) logIP(r *http.Request, actor string) string {
 	a := s.clientIP(r)

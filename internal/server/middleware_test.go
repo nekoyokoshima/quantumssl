@@ -245,8 +245,9 @@ func (r *recorder) Header() http.Header         { return r.h }
 func (r *recorder) Write(b []byte) (int, error) { return len(b), nil }
 func (r *recorder) WriteHeader(c int)           { r.code = c }
 
-// Plan §10, G24: the access log has the fields and never a secret; anonymous IPs are truncated
-// in the log and the audit, authenticated actors keep the full address.
+// Plan §10, D-143: the access log has the fields, never a secret and never a client address, not
+// even a truncated one. In the audit log anonymous addresses are truncated (§9.7) and authenticated
+// actors keep the full address.
 func TestLogging(t *testing.T) {
 	t.Parallel()
 	ts := newTestServer(t, "QUANTUMSSL_MODE", "public")
@@ -257,7 +258,7 @@ func TestLogging(t *testing.T) {
 	ts.do(req{path: "/admin", remote: "198.51.100.44:1", cookies: []*http.Cookie{sc}})
 
 	logs := ts.logs.String()
-	for _, secret := range []string{"secret-query", "qssl_wrong", testAdminToken, sc.Value, field, cookies[0].Value, "203.0.113.77"} {
+	for _, secret := range []string{"secret-query", "qssl_wrong", testAdminToken, sc.Value, field, cookies[0].Value, "203.0.113.", "198.51.100.", "client_ip"} {
 		assert.NotContains(t, logs, secret)
 	}
 	var line map[string]any
@@ -267,8 +268,7 @@ func TestLogging(t *testing.T) {
 	assert.Equal(t, "GET /{$}", line["route"])
 	assert.Equal(t, float64(200), line["status"])
 	assert.Equal(t, "anonymous", line["actor"])
-	assert.Equal(t, "203.0.113.0/24", line["client_ip"])
-	assert.Contains(t, logs, `"actor":"admin","client_ip":"198.51.100.44"`)
+	assert.Contains(t, logs, `"actor":"admin"`)
 
 	es, err := ts.db.AuditPage(t.Context(), 0, 10)
 	require.NoError(t, err)

@@ -297,7 +297,8 @@ func TestReview3_BodyLimits(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 }
 
-// §9.7, G24: an anonymous IPv6 visitor is logged and audited as its /48, never the address.
+// §9.7, D-143: an anonymous IPv6 visitor is audited as its /48, never the address, and is not in the
+// access log at all.
 func TestReview3_AnonymousIPv6Truncated(t *testing.T) {
 	t.Parallel()
 	ts := newTestServer(t, "QUANTUMSSL_MODE", "public")
@@ -305,8 +306,7 @@ func TestReview3_AnonymousIPv6Truncated(t *testing.T) {
 	field, cookies := ts.formCSRF("/login", req{remote: remote})
 	ts.do(req{method: http.MethodPost, path: "/login", remote: remote, cookies: cookies, form: url.Values{"csrf": {field}, "token": {"qssl_wrong"}}})
 	logs := ts.logs.String()
-	assert.Contains(t, logs, `"client_ip":"2001:db8:1::/48"`)
-	assert.NotContains(t, logs, "2001:db8:1:2:3::4")
+	assert.NotContains(t, logs, "2001:db8:1")
 	es, err := ts.db.AuditPage(context.Background(), 0, 10)
 	require.NoError(t, err)
 	require.NotEmpty(t, es)
