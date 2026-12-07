@@ -267,6 +267,7 @@ func (s *Server) adminDeleteResult(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, "The result could not be deleted.")
 		return
 	}
+	s.scrub(r.Context())
 	s.audit(r, principalFrom(r).actor, "result.delete", fmt.Sprintf("scan %s deleted %d results", id, n))
 	d, err := s.adminData(r.Context())
 	if err != nil {

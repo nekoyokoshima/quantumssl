@@ -5,6 +5,8 @@ import (
 	"encoding/pem"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -75,6 +77,14 @@ func TestAdminDeleteResult(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, pub.do(req{path: link}).StatusCode)
 	assert.Zero(t, pub.count("scans"))
 	assert.Zero(t, pub.count("certificates"))
+	files, err := filepath.Glob(filepath.Join(pub.dir, store.FileName+"*"))
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+	for _, f := range files {
+		b, err := os.ReadFile(f) // #nosec G304 -- a test's temporary folder
+		require.NoError(t, err)
+		assert.NotContains(t, string(b), "BEGIN CERTIFICATE", "%s: gone from the file too", filepath.Base(f))
+	}
 	es, err := pub.db.AuditPage(context.Background(), 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, "result.delete", es[0].Action)
