@@ -59,3 +59,6 @@ func ReaderExec(db *DB, q string, args ...any) error {
 func PoolLimits(db *DB) (writer, reader int) {
 	return db.w.Stats().MaxOpenConnections, db.r.Stats().MaxOpenConnections
 }
+
+// HostScansSQL is the query of HostScans (tests look at its plan).
+var HostScansSQL = hostScansSQL

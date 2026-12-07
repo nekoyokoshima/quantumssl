@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,36 +20,26 @@ import (
 	"github.com/nekoyokoshima/quantumssl/internal/store"
 )
 
-// review8History stores n finished results of one host, ten minutes apart, all older than testNow.
-func review8History(t *testing.T, db *store.DB, n int) {
-	t.Helper()
-	require.NoError(t, store.RawExec(db, `WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < ?)
-  INSERT INTO scans (id, kind, target, port, profile, source, submitted_by, tool_version, rules_version, rating_version, created_at, started_at, status, result_json)
-  SELECT printf('%026d', i), 'tls', 'www.example.com', 443, 'nist', 'portal', 'anonymous', 't', 't', 't', at, at, 'done', hex(zeroblob(5000))
-  FROM (SELECT i, strftime('%Y-%m-%dT%H:%M:%f000Z', '2026-11-30', '-' || (i * 10) || ' minutes') AS at FROM c)`, n))
-}
-
-// R8-L4: HostScans has no lower bound on created_at that an index could use (OR started_at OR status),
-// so it reads every stored result of the host, up to a year of them. It runs before the rate limit
-// for every request, and once more while the queue's lock is held, which every worker and every other
-// visitor needs. The query it replaced took the same time however long the history is.
+// R8-L4: HostScans had no lower bound on created_at that an index could use (OR started_at OR status),
+// so it read every stored result of the host, up to a year of them. It runs before the rate limit for
+// every request, and once more while the queue's lock is held, which every worker and every other visitor
+// needs. Fixed: every part of the query goes through an index. The test looks at SQLite's plan and not
+// at a clock, which is too coarse on Windows.
 func TestReview8_HostScansReadsTheWholeHistory(t *testing.T) {
-	ctx := context.Background()
-	cost := func(n int) time.Duration {
-		db := openDB(t, t.TempDir(), store.Options{})
-		review8History(t, db, n)
-		best := time.Hour
-		for range 20 {
-			start := time.Now()
-			rows, err := db.HostScans(ctx, testNow, "www.example.com")
-			require.NoError(t, err)
-			require.Empty(t, rows)
-			best = min(best, time.Since(start))
+	db := openDB(t, t.TempDir(), store.Options{})
+	for n := 1; n <= 2; n++ { // the host, and the host with another SNI
+		args := make([]any, 2+2*n)
+		for i := range args {
+			args[i] = "x"
 		}
-		return best
+		plan, err := store.RawQuery(db, "EXPLAIN QUERY PLAN "+store.HostScansSQL(n), args...)
+		require.NoError(t, err)
+		all := strings.Join(plan, "\n")
+		assert.NotContains(t, all, "SCAN scans", "a part of the query reads the whole table or index")
+		for _, want := range []string{"scans_created (created_at>?)", "scans_started (started_at>?)", "scans_status (status=?)", "(id=?)"} {
+			assert.Contains(t, all, want)
+		}
 	}
-	few, many := cost(20), cost(10000)
-	assert.Less(t, many, 20*few, fmt.Sprintf("20 old results: %s, 10,000 old results: %s", few, many))
 }
 
 // R8-I2: "Delete a result" also deletes "the results graded from the same scan". They are found

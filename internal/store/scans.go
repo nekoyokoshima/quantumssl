@@ -366,21 +366,26 @@ func (db *DB) HostScans(ctx context.Context, since time.Time, names ...string) (
 	if len(names) == 0 {
 		return nil, nil
 	}
-	in := "(?" + strings.Repeat(", ?", len(names)-1) + ")"
 	args := []any{fmtTime(since), fmtTime(since)}
 	for range 2 {
 		for _, n := range names {
 			args = append(args, n)
 		}
 	}
-	// INDEXED BY: left to itself, SQLite reads every ID for the UNION. CROSS JOIN: it keeps this order, the
-	// recent scans first.
-	return db.listScans(ctx, `SELECT `+scanCols+` FROM (SELECT id AS recent FROM scans INDEXED BY scans_created WHERE created_at >= ?
+	return db.listScans(ctx, hostScansSQL(len(names)), args...)
+}
+
+// hostScansSQL is the query of HostScans for n names. INDEXED BY: left to itself, SQLite reads every ID for
+// the UNION. CROSS JOIN: it keeps this order, the recent scans first.
+func hostScansSQL(n int) string {
+	in := "(?" + strings.Repeat(", ?", n-1) + ")"
+	// #nosec G202 -- only question marks are added
+	return `SELECT ` + scanCols + ` FROM (SELECT id AS recent FROM scans INDEXED BY scans_created WHERE created_at >= ?
     UNION SELECT id FROM scans INDEXED BY scans_started WHERE started_at >= ?
     UNION SELECT id FROM scans INDEXED BY scans_status WHERE status IN ('queued', 'running'))
   CROSS JOIN scans ON id = recent
-  WHERE kind = 'tls' AND (target IN `+in+` OR sni IN `+in+`)
-  ORDER BY created_at DESC, id`, args...) // #nosec G202 -- only question marks are added
+  WHERE kind = 'tls' AND (target IN ` + in + ` OR sni IN ` + in + `)
+  ORDER BY created_at DESC, id`
 }
 
 // Findings lists a scan's findings in the order they were stored.

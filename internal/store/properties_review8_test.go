@@ -158,3 +158,12 @@ func TestReview8_ScrubWithABusyReader(t *testing.T) {
 	assert.True(t, done)
 	assert.Zero(t, onDisk(t, dir, review8Marker))
 }
+
+// review8History stores n finished results of one host, ten minutes apart, all older than testNow.
+func review8History(t *testing.T, db *store.DB, n int) {
+	t.Helper()
+	require.NoError(t, store.RawExec(db, `WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < ?)
+  INSERT INTO scans (id, kind, target, port, profile, source, submitted_by, tool_version, rules_version, rating_version, created_at, started_at, status, result_json)
+  SELECT printf('%026d', i), 'tls', 'www.example.com', 443, 'nist', 'portal', 'anonymous', 't', 't', 't', at, at, 'done', hex(zeroblob(5000))
+  FROM (SELECT i, strftime('%Y-%m-%dT%H:%M:%f000Z', '2026-11-30', '-' || (i * 10) || ' minutes') AS at FROM c)`, n))
+}
