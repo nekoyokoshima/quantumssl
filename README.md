@@ -26,7 +26,7 @@ The programs are not signed by Apple or Microsoft. macOS may refuse to start one
 
 The web portal is also a container image, `ghcr.io/nekoyokoshima/quantumssl`. `deploy/compose.yaml` is an example for a public server. Behind Nginx Proxy Manager and a CDN it also needs `deploy/npm-advanced.conf`: without it visitors can forge their address. A public portal needs four pages of your own (about, privacy, terms and opt-out; `QUANTUMSSL_PAGES_DIR`) and does not start without them.
 
-To build from source you need Go 1.27.4 or later and no C compiler:
+To build from source you need Go 1.27.5 or later and no C compiler:
 
 ```sh
 git clone https://github.com/nekoyokoshima/quantumssl

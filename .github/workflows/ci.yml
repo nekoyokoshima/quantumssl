@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 env:
-  GO_IMAGE: golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5
+  GO_IMAGE: golang:1.27.5@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb
 
 jobs:
   light:
@@ -53,7 +53,7 @@ jobs:
           path: |
             ~/ci/gomod
             ~/ci/gobuild
-          key: light-go1.27.4-${{ hashFiles('go.sum', 'tools/go.sum') }}
+          key: light-go1.27.5-${{ hashFiles('go.sum', 'tools/go.sum') }}
       # The modules are downloaded first; then everything runs with no network at all, so a test
       # that tries to connect anywhere, or to ask a real DNS resolver, fails.
       - name: Download the Go modules
@@ -85,7 +85,7 @@ jobs:
           path: |
             ~/ci/gomod
             ~/ci/gobuild
-          key: build-go1.27.4-${{ hashFiles('go.sum', 'tools/go.sum') }}
+          key: build-go1.27.5-${{ hashFiles('go.sum', 'tools/go.sum') }}
       - name: make build-check
         run: |
           mkdir -p ~/ci/gomod ~/ci/gobuild

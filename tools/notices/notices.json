@@ -27,7 +27,7 @@
     "software.sslmate.com/src/go-pkcs12": ["BSD-3-Clause"]
   },
   "vendored": [
-    {"name": "Go standard library and runtime", "version": "1.27.4", "source": "https://go.dev", "licenses": ["BSD-3-Clause"],
+    {"name": "Go standard library and runtime", "version": "1.27.5", "source": "https://go.dev", "licenses": ["BSD-3-Clause"],
      "files": ["tools/notices/licenses/go-LICENSE.txt", "tools/notices/licenses/go-PATENTS.txt"]},
     {"name": "htmx", "version": "2.0.11", "source": "https://htmx.org", "licenses": ["0BSD"], "files": ["web/static/htmx.LICENSE"]},
     {"name": "Chart.js", "version": "4.6.2", "source": "https://www.chartjs.org", "licenses": ["MIT"], "files": ["web/static/chart.LICENSE"]},
