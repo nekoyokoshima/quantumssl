@@ -47,6 +47,7 @@ func TestDeadlines(t *testing.T) {
 	assert.Contains(t, chrome.Note, `Edge says "by" this date`)
 	assert.Contains(t, chrome.Note, "Firefox has announced no date")
 	assert.Equal(t, "Chrome, Microsoft Edge and Apple", chrome.Authority)
+	assert.Contains(t, chrome.Title, "publicly trusted certificates", "reports on private CAs show this deadline too")
 	assert.Equal(t, []string{"CHROME-P256", "EDGE-P256", "APPLE-P256"}, chrome.Source)
 	_, ok = r.Deadline("nope")
 	assert.False(t, ok)

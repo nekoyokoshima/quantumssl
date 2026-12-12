@@ -143,7 +143,7 @@ deadlines:
     date: "2027-03-15T00:00:00Z"
     display: "15 March 2027"
     authority: "Chrome, Microsoft Edge and Apple"
-    title: "Chrome, Edge (with WebView2) and Apple block certificates whose chain relies on an ECDSA P-256 CA key (QuantumSSL rating guide R15)"
+    title: "Chrome, Edge (with WebView2) and Apple block publicly trusted certificates whose chain relies on an ECDSA P-256 CA key (QuantumSSL rating guide R15)"
     note: "00:00 UTC is Chrome's time; Chrome says the date may move earlier, with less notice than usual. Edge says \"by\" this date. Firefox has announced no date."
     source: [CHROME-P256, EDGE-P256, APPLE-P256]
     applies_to:
