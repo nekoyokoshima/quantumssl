@@ -177,6 +177,41 @@ Changes since v0.1.0:
 	}
 }
 
+// A version can have a written security note (tools/release/notes/<version>-security.md). It follows the
+// commits under "Security", also in the version's candidates, and no other version gets it.
+func TestChangelogSecurityNote(t *testing.T) {
+	t.Parallel()
+	src, err := os.ReadFile("changelog.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changelog := func(version, subject string) string {
+		dir := repo(t, "old", "v0.1.0", subject)
+		write(t, filepath.Join(dir, "tools", "release", "changelog.sh"), string(src), 0o700)
+		write(t, filepath.Join(dir, "tools", "release", "notes", "0.2.0-security.md"), "Why: `$(echo x)` & \\n\r\n\n- one\n", 0o600)
+		if out, err := run(dir, nil, "bash", "tools/release/changelog.sh", version); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		b, err := os.ReadFile(filepath.Join(dir, ".release-notes", "CHANGELOG.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, body, _ := strings.Cut(regexp.MustCompile(` \([0-9a-f]{12}\)`).ReplaceAllString(string(b), ""), "\n\nChanges since v0.1.0:\n\n")
+		return body
+	}
+	const note = "Why: `$(echo x)` & \\n\n\n- one\n"
+	for _, c := range []struct{ name, version, subject, want string }{
+		{"with a security commit", "0.2.0", "Security: a fix", "## Security\n\n- A fix\n\n" + note},
+		{"without one, before the next heading", "0.2.0", "Portal: new", "## Security\n\n" + note + "\n## Web portal\n\n- New\n"},
+		{"a candidate", "0.2.0-rc.1", "Security: a fix", "## Security\n\n- A fix\n\n" + note},
+		{"another version", "0.2.1", "Security: a fix", "## Security\n\n- A fix\n"},
+	} {
+		if got := changelog(c.version, c.subject); got != c.want {
+			t.Errorf("%s: got:\n%q\nwant:\n%q", c.name, got, c.want)
+		}
+	}
+}
+
 // releaseFiles writes the files of a version, with a Linux program that reports says.
 func releaseFiles(t *testing.T, dir, version, says string) {
 	t.Helper()
