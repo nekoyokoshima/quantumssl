@@ -59,7 +59,7 @@
 <h2 id="h-weights" class="card-title">What the grade weighs</h2>
 <dl class="weights">{{range .Weights}}<dt>{{.Name}}</dt><dd><meter min="0" max="{{$.Data.MaxWeight}}" value="{{.Percent}}" aria-hidden="true">{{.Percent}}%</meter></dd><dd class="mono">{{.Percent}}%</dd>{{end}}</dl>
 <ul class="grade-scale plain-list" aria-label="Grade scale">{{range .Grades}}<li>{{template "gradechip" .}}</li>{{end}}</ul>
-<p class="meta">Caps can lower a grade, for example a CA key that Chrome will stop trusting. Each one is explained on the result.</p>
+<p class="meta">Caps can lower a grade, for example a CA key that browsers will stop trusting. Each one is explained on the result.</p>
 </div>
 </aside>
 </section>

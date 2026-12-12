@@ -9,9 +9,13 @@ import (
 	"github.com/nekoyokoshima/quantumssl/internal/rules"
 )
 
-// chromeLeafNote is added to an ECDSA P-256 leaf-key finding in both profiles; no score change
-// (rating guide §2.2; CCADB notice of 3 December 2026).
-const chromeLeafNote = "Chrome strongly encourages moving server keys away from ECDSA P-256; subscriber keys are not affected yet, but Chrome says restrictions may follow later, possibly with little notice (no score change)."
+// p256LeafNote is added to an ECDSA P-256 leaf-key finding in both profiles; no score change
+// (rating guide §2.2, D-152). Apple's advice is addressed to CAs, not to site owners.
+const p256LeafNote = "Chrome and Microsoft urge moving server keys off ECDSA P-256, and Apple urges CAs to stop issuing such certificates now. These keys are not blocked yet, but Chrome says restrictions may follow later, possibly with little notice (no score change)."
+
+// windowsP256RootNote is added to the root-of-trust finding of a public chain with a P-256 root. It
+// is conditional, because a root in the Chrome Root Store need not be in Microsoft's program (D-152).
+const windowsP256RootNote = "If this root is in the Microsoft Trusted Root Program, Windows stops trusting it on 23 February 2027."
 
 const burnedInRootNote = "From 2027 no new NSS product should have a burned-in root of trust that relies on a non-quantum-resistant primitive (CNSA 2.0 FAQ p.24)."
 
@@ -69,8 +73,8 @@ func (e *Engine) findings(c *evalCtx, kind string) []Finding {
 	ce := c.cert
 	leaf := e.finding(c, 4, "leaf_key", ce.Leaf.String()+" ("+ce.LeafSubject+")", r.Key(ce.Leaf, p, rules.ContextPKI), rules.PosLeaf)
 	if isP256(ce.Leaf) && !ce.LeafIsCA {
-		leaf.Detail = joinSentences(leaf.Detail, chromeLeafNote)
-		leaf.Sources = append(leaf.Sources, e.sourceTexts([]string{"CHROME-P256"})...)
+		leaf.Detail = joinSentences(leaf.Detail, p256LeafNote)
+		leaf.Sources = append(leaf.Sources, e.sourceTexts([]string{"CHROME-P256", "EDGE-P256", "APPLE-P256"})...)
 	}
 	out = append(out, leaf)
 	for _, k := range ce.Intermediates {
@@ -79,16 +83,26 @@ func (e *Engine) findings(c *evalCtx, kind string) []Finding {
 	if subs := p256CAs(ce); len(subs) > 0 {
 		note := e.p256Note(c)
 		remedy := rules.RemedyP256CAPublic
+		sources := []string{"CHROME-P256", "EDGE-P256", "APPLE-P256", "MOZILLA-PQ"}
 		if ce.AnchorKind == AnchorPrivate {
+			sources = sources[:3] // its note does not speak of Firefox
 			remedy = map[Profile]string{CNSA2: rules.RemedyP256CAPrivateCNSA2, NIST: rules.RemedyP256CAPrivateNIST}[p]
 		}
 		for _, s := range subs {
 			out = append(out, e.finding(c, 4, "browser_trust", "ECDSA P-256 CA key: "+s,
-				rules.Classification{Status: rules.Weak, Note: note, Sources: []string{"CHROME-P256"}, Remedy: remedy}, rules.PosCA))
+				rules.Classification{Status: rules.Weak, Note: note, Sources: sources, Remedy: remedy}, rules.PosCA))
 		}
 	}
-	for _, s := range ce.Signatures {
-		out = append(out, e.finding(c, 4, "signature", s.Signature.Name+" on "+s.Subject, r.Signature(s.Signature, p, rules.ContextPKI), rules.PosCA))
+	for i, s := range ce.Signatures {
+		f := e.finding(c, 4, "signature", s.Signature.Name+" on "+s.Subject, r.Signature(s.Signature, p, rules.ContextPKI), rules.PosCA)
+		f.position = rules.PosCA
+		if i == 0 && !ce.LeafIsCA { // the first signature is the one on the leaf
+			f.position = rules.PosLeaf
+		}
+		if s.SignerKey != nil {
+			f.key = s.SignerKey.String()
+		}
+		out = append(out, f)
 	}
 
 	if ce.Root == nil {
@@ -101,7 +115,13 @@ func (e *Engine) findings(c *evalCtx, kind string) []Finding {
 		if cl.Status != rules.Pass && p == rules.CNSA2 {
 			cl.Note = joinSentences(cl.Note, burnedInRootNote)
 		}
-		out = append(out, e.finding(c, 3, "root_key", ce.Root.String()+" ("+ce.RootSubject+")", cl, rules.PosRoot))
+		if isP256(*ce.Root) && ce.AnchorKind != AnchorPrivate {
+			cl.Note = joinSentences(cl.Note, windowsP256RootNote)
+			cl.Sources = append(cl.Sources, "MS-ROOTS-P256")
+		}
+		f := e.finding(c, 3, "root_key", ce.Root.String()+" ("+ce.RootSubject+")", cl, rules.PosRoot)
+		f.key, f.position = ce.Root.String(), rules.PosRoot
+		out = append(out, f)
 	}
 
 	trust := rules.Classification{Sources: []string{"PRG-2.1"}}
@@ -136,18 +156,20 @@ func (e *Engine) p256Note(c *evalCtx) string {
 	d := st.deadline
 	// What to do is the finding's remedy (G63); the note says what happens.
 	if c.cert.AnchorKind == AnchorPrivate {
-		return "This chain ends at a private trust anchor (not in the Chrome Root Store). Chrome's distrust from " + d.Display +
-			" covers only chains to Chrome Root Store roots, so no grade cap applies."
+		// A root that Chrome lacks can still be in Microsoft's or Apple's program (F-011).
+		return "This chain ends at a trust anchor that is not in the Chrome Root Store, so it is treated as private and no grade cap applies. " +
+			"Chrome and Apple block only CAs in their own root programmes from " + d.Display + "; Microsoft does not say whether Edge spares private CAs."
 	}
 	var n string
 	switch {
 	case c.cert.AssessedAt.IsZero():
-		n = "Chrome blocks chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key from " + d.Display + " (assessment date unknown)."
+		n = "Chrome, Edge and Apple block publicly trusted chains that rely on an ECDSA P-256 CA key from " + d.Display + " (assessment date unknown)."
 	case st.passed:
-		n = "Chrome has blocked chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key since " + d.Display + ": users see a full-page warning."
+		n = "Chrome, Edge and Apple have blocked publicly trusted chains that rely on an ECDSA P-256 CA key since " + d.Display + ": users of Chrome and Edge see a full-page warning."
 	default:
-		n = fmt.Sprintf("Chrome blocks chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key from %s (%s left; the date may move earlier).", d.Display, Days(st.days))
+		n = fmt.Sprintf("Chrome, Edge and Apple block publicly trusted chains that rely on an ECDSA P-256 CA key from %s (%s left; Chrome says the date may move earlier).", d.Display, Days(st.days))
 	}
+	n += " Firefox has announced no date."
 	if c.cert.AnchorKind != AnchorPublic {
 		n += " The trust anchor is not known, so the chain is treated as public."
 	}

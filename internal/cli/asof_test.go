@@ -90,7 +90,7 @@ func TestAsOf_Header(t *testing.T) {
 	r := runCLI(t, nil, false, "cert", "--format", "text", "--as-of", "2027-03-15", "--ca-bundle", fx("roots.pem"), fx("p256-intermediate.pem"))
 	require.Equal(t, cli.ExitOK, r.code, r.stderr)
 	assert.Contains(t, r.stdout, "Assessed as of 2027-03-15T00:00:00Z (--as-of)")
-	assert.Contains(t, r.stdout, "Deadline: 15 March 2027 (Chrome Root Program, today)")
+	assert.Contains(t, r.stdout, "Deadline: 15 March 2027 (Chrome, Microsoft Edge and Apple, today)")
 	r = runCLI(t, nil, false, "cert", "--format", "md", "--ca-bundle", fx("roots.pem"), fx("p256-intermediate.pem"))
 	require.Equal(t, cli.ExitOK, r.code, r.stderr)
 	assert.Contains(t, r.stdout, "Assessed as of 2026-12-04T12:00:00Z.")

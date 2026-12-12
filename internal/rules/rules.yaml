@@ -15,7 +15,7 @@
 # Every row that can produce a status other than Pass names a remedy per profile (remedies.yaml);
 # profile_notes replace the note, and the Interim note, under one profile (D-123, G65).
 
-rules_version: "1.5.0"
+rules_version: "1.6.0"
 
 # Worst-first order used when several findings roll up into one checklist action (D-021).
 status_severity: [WEAK, UNKNOWN, PQC_NON_PROFILE, INTERIM, PASS, NOT_APPLICABLE]
@@ -56,7 +56,11 @@ sources:
   FAQ-17: "CNSA 2.0 FAQ v2.2 pp.17-19 (CNSSP 15: CNSA 2.0 in new NSS acquisitions from 1 Jan 2027; phase-out by 31 Dec 2030; full QR by 31 Dec 2031)"
   FAQ-24-ROOTS: "CNSA 2.0 FAQ v2.2 p.24 (from 2027 no new NSS product with a burned-in root of trust relying on a non-QR primitive)"
   CHROME-SIGALGS: "Chromium net/socket/ssl_client_socket_impl.cc kVerifyPrefs (main at 9fff907a3d4b6615c200a6f5fca5edcdd307dc28) and net/base/features.cc kTlsMldsaSignatures (enabled by default from Chrome 150, branch 7871); chromestatus feature 5174590524489728; checked 2026-12-04"
-  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026 ('Chrome will soon block certificate chains that include P-256 CA keys') and Chrome Security blog 3 Dec 2026: from 15 Mar 2027 00:00 UTC, chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key are blocked"
+  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026 ('Chrome will soon block certificate chains that include P-256 CA keys') and Chrome Security blog 3 Dec 2026, updated 11 Dec 2026: from 15 Mar 2027 00:00 UTC, chains to a Chrome Root Store root that rely on an ECDSA P-256 CA key are blocked"
+  EDGE-P256: "Microsoft Edge Blog 4 Dec 2026 (no trust in ECDSA P-256 CA keys by 15 Mar 2027)"
+  MS-ROOTS-P256: "Microsoft Trusted Root Program, 4 Dec 2026 (ECDSA P-256 roots: Windows 23 Feb 2027, Edge 15 Mar 2027)"
+  APPLE-P256: "Apple Root Program Policy 2.1 §1.7.1, 10 Dec 2026 (ECDSA P-256 CA keys: 15 Jan and 15 Mar 2027)"
+  MOZILLA-PQ: "Mozilla blog 3 Dec 2026 (no date for ECDSA P-256 CA keys in Firefox)"
   # Cited by remedies.yaml (Phase 3d). The texts of keys that rating.yaml also has are the same.
   ADV-4: "NSA PP-26-4956 §4"
   ADV-5: "NSA PP-26-4956 §5"

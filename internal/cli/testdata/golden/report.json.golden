@@ -9,8 +9,8 @@
   "generated": "2026-12-04T12:00:00Z",
   "assessed_as_of": "2026-12-04T12:00:00Z",
   "profile": "cnsa2",
-  "rules_version": "1.5.0",
-  "rating_version": "1.3.0",
+  "rules_version": "1.6.0",
+  "rating_version": "1.3.1",
   "disclaimer": "Advisory output only. This is not a compliance certification. Graded against NSA PP-26-4956 using the QuantumSSL rating guide.",
   "items": [
     {
@@ -66,8 +66,8 @@
       "result": {
         "kind": "certificate",
         "profile": "cnsa2",
-        "rating_version": "1.3.0",
-        "rules_version": "1.5.0",
+        "rating_version": "1.3.1",
+        "rules_version": "1.6.0",
         "score": 100,
         "categories": [
           {
@@ -324,8 +324,8 @@
       "result": {
         "kind": "certificate",
         "profile": "cnsa2",
-        "rating_version": "1.3.0",
-        "rules_version": "1.5.0",
+        "rating_version": "1.3.1",
+        "rules_version": "1.6.0",
         "score": 40,
         "categories": [
           {
@@ -684,8 +684,8 @@
       "result": {
         "kind": "certificate",
         "profile": "cnsa2",
-        "rating_version": "1.3.0",
-        "rules_version": "1.5.0",
+        "rating_version": "1.3.1",
+        "rules_version": "1.6.0",
         "score": 100,
         "categories": [
           {
@@ -729,7 +729,7 @@
         ],
         "notes": [
           "Only the leaf certificate was supplied, so its chain and trust could not be assessed. Upload the full chain (leaf and intermediates) for a complete result.",
-          "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting."
+          "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting."
         ],
         "findings": [
           {
@@ -922,8 +922,8 @@
       "result": {
         "kind": "certificate",
         "profile": "cnsa2",
-        "rating_version": "1.3.0",
-        "rules_version": "1.5.0",
+        "rating_version": "1.3.1",
+        "rules_version": "1.6.0",
         "score": 20,
         "categories": [
           {
@@ -988,7 +988,7 @@
         "aplus": false,
         "notes": [
           "Trust could not be determined: cannot verify the sha1WithRSAEncryption signature on CN=sha1.quantumssl.test,O=QuantumSSL test fixtures",
-          "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting."
+          "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting."
         ],
         "findings": [
           {

@@ -23,7 +23,7 @@ resultView. */}}{{define "result"}}{{$s := .Sec}}
 </div>
 </section>
 {{end}}
-{{with .Chrome}}{{template "noticeopen" (notice "warning" "alert" "Chrome warning")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
+{{with .Chrome}}{{template "noticeopen" (notice "warning" "alert" "Browser warning")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
 {{range .Alerts}}{{template "noticeopen" (notice "warning" "alert")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
 {{range .Callouts}}{{template "noticeopen" (notice "info" "note" "Note")}}<p>{{template "text" .}}</p>{{template "noticeclose"}}{{end}}
 {{if .Certificate}}

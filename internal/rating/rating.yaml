@@ -8,7 +8,7 @@
 #   name here is missing in Go, or if a Go predicate is not used here.
 # - Every row, cap and rule has a `source`. Decisions are in docs/DECISIONS.md (source key DEC + note).
 
-rating_version: "1.3.0"
+rating_version: "1.3.1"
 
 sources:
   SSL-1: "SSL Labs rating guide, Methodology Overview and Table 1"
@@ -38,7 +38,9 @@ sources:
   IR8547: "NIST IR 8547 final (October 2026)"
   FAQ-27: "CNSA 2.0 FAQ v2.2 p.27 (NIST Lightweight Cryptography ciphers will not be added to CNSA)"
   SP800-57: "NIST SP 800-57 Part 1 Rev. 5, Table 2 (comparable security strengths)"
-  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026, and Chrome Security blog 3 Dec 2026 (ECDSA P-256 CA distrust from 15 Mar 2027 00:00 UTC for chains to a Chrome Root Store root)"
+  CHROME-P256: "Chrome Root Program, CCADB public list 3 Dec 2026, and Chrome Security blog 3 Dec 2026, updated 11 Dec 2026 (ECDSA P-256 CA distrust from 15 Mar 2027 00:00 UTC for chains to a Chrome Root Store root)"
+  EDGE-P256: "Microsoft Edge Blog 4 Dec 2026 (no trust in ECDSA P-256 CA keys by 15 Mar 2027)"
+  APPLE-P256: "Apple Root Program Policy 2.1 §1.7.1, 10 Dec 2026 (ECDSA P-256 CA keys: 15 Jan and 15 Mar 2027)"
   DEC: "QuantumSSL decision record"   # docs/DECISIONS.md, the entry named in the YAML comment
 
 # ---------------------------------------------------------------- Grades
@@ -65,7 +67,7 @@ cert_inspection:
   - {id: CI-EXPIRED,  predicate: leaf_expired,              result: F, source: [PRG-2.1, SSL-CI], reason: "Certificate expired", remedy: {cnsa2: ci-expired, nist: ci-expired}, summary: "Fails because the certificate has expired"}
   - {id: CI-REVOKED,  predicate: leaf_revoked,              result: F, source: [PRG-2.1, SSL-CI], reason: "Certificate revoked (revocation was checked)", remedy: {cnsa2: ci-revoked, nist: ci-revoked}, summary: "Fails because the certificate has been revoked"}
   - {id: CI-MD,       predicate: md2_or_md5_signature,      result: F, source: [PRG-2.1, SSL-CI], reason: "MD2 or MD5 signature in the chain", remedy: {cnsa2: ci-sha-cnsa2, nist: ci-sha-nist}, summary: "Fails because a certificate in the chain is signed with MD2 or MD5"}
-  - {id: CI-CHROME-P256, predicate: p256_ca_distrusted_by_chrome, result: T, source: [PRG-4, CHROME-P256, DEC], reason: "Chrome shows a full-page warning for certificates chaining to an ECDSA P-256 CA (QuantumSSL rating guide R15, from 15 March 2027, public roots only)", note: "The date is Chrome's P-256 CA deadline", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "Not trusted in Chrome because a CA in the chain has an ECDSA P-256 key"}   # D-083
+  - {id: CI-CHROME-P256, predicate: p256_ca_distrusted_by_chrome, result: T, source: [PRG-4, CHROME-P256, EDGE-P256, APPLE-P256, DEC], reason: "Chrome, Edge and Apple block certificates chaining to an ECDSA P-256 CA (QuantumSSL rating guide R15, from 15 March 2027, public roots only)", note: "The date is Chrome's P-256 CA deadline", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "Not trusted by Chrome, Edge and Apple because a CA in the chain has an ECDSA P-256 key"}   # D-083
   - {id: CI-WEAKKEY,  predicate: insecure_key,              result: F, source: [PRG-2.1, SSL-CI, DEC], reason: "Insecure key (RSA or DSA < 2048, EC < 224 bits, known weak key)", remedy: {cnsa2: ci-weakkey-cnsa2, nist: ci-weakkey-nist}, summary: "Fails because a key in the chain is too small or known to be weak"}   # D-033
 
 # ---------------------------------------------------------------- Category tables
@@ -167,7 +169,7 @@ caps:
   - {id: R12, scope: endpoint,    predicate: tls13_not_supported,          effect: "cap:B",  source: [PRG-4, ADV-2],  reason: "TLS 1.3 not supported", remedy: {cnsa2: cap-r12-cnsa2, nist: cap-r12-nist}, summary: "TLS 1.3 is not supported"}
   - {id: R13, scope: endpoint,    predicate: leaf_has_no_crl_dp_or_ocsp,   effect: "cap:A-", source: [PRG-4, CNSA-TLS], reason: "Server certificate has no CRL distribution point and no OCSP URL", remedy: {cnsa2: revocation-url, nist: revocation-url}, summary: "the certificate names no OCSP or CRL location"}
   - {id: R14, scope: endpoint,    predicate: early_data_offered,           effect: "cap:A-", source: [PRG-4, CNSA-TLS], reason: "0-RTT / early_data offered", remedy: {cnsa2: early-data-off, nist: early-data-off}, summary: "the server offers 0-RTT (early data)", note: "Unknown blocks A+"}   # D-038
-  - {id: R15, scope: certificate, predicate: ca_key_p256_public_chain,     effect: "cap:B",  source: [PRG-4, CHROME-P256, DEC], reason: "A CA certificate in the chain has an ECDSA P-256 key (Chrome distrust from 15 March 2027; on and after that date also grade T via CI-CHROME-P256)", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting",
+  - {id: R15, scope: certificate, predicate: ca_key_p256_public_chain,     effect: "cap:B",  source: [PRG-4, CHROME-P256, EDGE-P256, APPLE-P256, DEC], reason: "A CA certificate in the chain has an ECDSA P-256 key (Chrome, Edge and Apple block it from 15 March 2027; on and after that date also grade T via CI-CHROME-P256)", remedy: {cnsa2: p256-ca-public, nist: p256-ca-public}, summary: "a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting",
      note: "Chains to a private anchor get a Weak finding and a note, no cap; the date is Chrome's P-256 CA deadline; unknown CA keys or an unknown date block A+"}   # D-083
 
 aplus:

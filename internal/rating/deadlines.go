@@ -83,7 +83,7 @@ func (e *Engine) attachDeadlines(c *evalCtx, res *Result) []DeadlineView {
 	all := e.rules.Deadlines()
 	for i := range res.Findings {
 		f := &res.Findings[i]
-		facts := rules.FindingFacts{Profile: c.p, Category: f.Category, Status: f.Status, Item: f.Item, CapsFired: c.capsFired}
+		facts := rules.FindingFacts{Profile: c.p, Category: f.Category, Status: f.Status, Item: f.Item, Key: f.key, Position: f.position, CapsFired: c.capsFired}
 		for _, d := range all {
 			if d.Applies(facts) {
 				f.Deadlines = append(f.Deadlines, d.ID)

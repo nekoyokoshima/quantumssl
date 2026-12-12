@@ -22,9 +22,14 @@ type DeadlineSelector struct {
 	Status       []Status  `yaml:"status"`
 	ItemContains []string  `yaml:"item_contains"`
 	WhenCap      []string  `yaml:"when_cap"`
+	// Key is the key a finding is about (a root's key, or the key that made a signature), and
+	// Position where in the chain it is. Both come from QuantumSSL's own tables, never from
+	// certificate names (D-152).
+	Key      []string   `yaml:"key"`
+	Position []Position `yaml:"position"`
 }
 
-// Deadline is one policy date (NSA/CNSSP 15, NIST IR 8547, executive orders, Chrome).
+// Deadline is one policy date (NSA/CNSSP 15, NIST IR 8547, executive orders, browsers and operating systems).
 type Deadline struct {
 	ID        string             `yaml:"id" json:"id"`
 	Date      string             `yaml:"date" json:"-"`
@@ -47,6 +52,8 @@ type FindingFacts struct {
 	Category string
 	Status   Status
 	Item     string
+	Key      string
+	Position Position
 	// CapsFired are the caps that fired in the same result.
 	CapsFired []string
 }
@@ -65,6 +72,12 @@ func (s DeadlineSelector) Matches(f FindingFacts) bool {
 	if len(s.ItemContains) > 0 && !slices.ContainsFunc(s.ItemContains, func(sub string) bool {
 		return strings.Contains(strings.ToLower(f.Item), strings.ToLower(sub))
 	}) {
+		return false
+	}
+	if len(s.Key) > 0 && !slices.Contains(s.Key, f.Key) {
+		return false
+	}
+	if len(s.Position) > 0 && !slices.Contains(s.Position, f.Position) {
 		return false
 	}
 	if len(s.WhenCap) > 0 && !slices.ContainsFunc(s.WhenCap, func(c string) bool { return slices.Contains(f.CapsFired, c) }) {
@@ -129,6 +142,11 @@ func (r *Rules) parseDeadlines(data []byte) ([]Deadline, error) {
 			for _, st := range s.Status {
 				if !slices.Contains(allStatuses, st) {
 					add("%s: unknown status %q", d.ID, st)
+				}
+			}
+			for _, p := range s.Position {
+				if p != PosLeaf && p != PosCA && p != PosRoot {
+					add("%s: unknown position %q", d.ID, p)
 				}
 			}
 		}

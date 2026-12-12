@@ -86,7 +86,7 @@ func TestSummary_Rules(t *testing.T) {
 		// Rule 1: inspection (plan §6.2 #7 expired, #8 untrusted).
 		{"1/expired/cnsa2", certRes(expired, cnsa2), "Fails because the certificate has expired (C without this); first, renew the certificate."},
 		{"1/untrusted/nist", certRes(untrusted, nist), "Not trusted because the chain does not validate (C without this); first, serve a chain that ends at a trusted root."},
-		{"1/Chrome P-256/cnsa2", rate(t, ep(7), cnsa2), "Not trusted in Chrome because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key."},
+		{"1/Chrome P-256/cnsa2", rate(t, ep(7), cnsa2), "Not trusted by Chrome, Edge and Apple because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key."},
 		{"1/mismatch/cnsa2", certRes(mismatch, cnsa2), "The certificate does not match the host name (C without this); first, serve a certificate that names this host."},
 		// Rule 7: the issue behind the weakest category (plan §6.2 #10).
 		{"7/RSA 2048/nist", certRes(rsa2048, nist), "Graded on score: the leaf key is allowed for now but not post-quantum; first, plan to reissue the certificate with ML-DSA."},

@@ -25,11 +25,11 @@
 7/cnsa2/7.7 row 2, P-256 intermediate, public root, before 15 March 2027
   B Held at B because a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
 7/nist/7.7 row 2, P-256 intermediate, public root, before 15 March 2027
-  B Held at B because a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting; first, get a certificate from a CA that does not use an ECDSA P-256 key.
+  B Held at B because a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting; first, get a certificate from a CA that does not use an ECDSA P-256 key.
 7/cnsa2/7.8 same, on 15 March 2027
-  T Not trusted in Chrome because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key.
+  T Not trusted by Chrome, Edge and Apple because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key.
 7/nist/7.8 same, on 15 March 2027
-  T Not trusted in Chrome because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key.
+  T Not trusted by Chrome, Edge and Apple because a CA in the chain has an ECDSA P-256 key (B without this); first, get a certificate from a CA that does not use an ECDSA P-256 key.
 7/cnsa2/7.9 same, private anchor, after 15 March 2027
   B Held at B because a certificate in the chain uses DSA, EdDSA or a curve other than P-384 or P-521; first, reissue the leaf and intermediate certificates on P-384 or RSA 3072 keys, and plan ML-DSA-87.
 7/nist/7.9 same, private anchor, after 15 March 2027

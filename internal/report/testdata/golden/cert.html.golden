@@ -13,8 +13,8 @@
 <dl class="facts">
 <dt>Profile</dt><dd>CNSA 2.0</dd>
 <dt>Tool</dt><dd>QuantumSSL test</dd>
-<dt>Rules version</dt><dd>1.5.0</dd>
-<dt>Rating version</dt><dd>1.3.0</dd>
+<dt>Rules version</dt><dd>1.6.0</dd>
+<dt>Rating version</dt><dd>1.3.1</dd>
 <dt>Source</dt><dd>CLI</dd>
 <dt>Assessed as of</dt><dd>2026-12-04T12:00:00Z</dd>
 <dt>Generated</dt><dd>2026-12-04T12:00:00Z</dd>

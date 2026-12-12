@@ -209,6 +209,9 @@ type Finding struct {
 	Remedy *Remedy `json:"remedy,omitempty"`
 
 	remedyID, do string // for the grade summary
+	// For matching deadlines: the key the finding is about, and its place in the chain (D-152).
+	key      string
+	position rules.Position
 }
 
 // ChecklistItem is one of the six advisory actions (rating guide §6).

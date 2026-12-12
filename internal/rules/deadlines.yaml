@@ -6,7 +6,9 @@
 # - display: how the date is written in reports (the authority's own wording where it has one).
 # - applies_to: a finding matches when every field that is set matches (any listed value):
 #     profile, category (rating finding category), status (finding status), item_contains
-#     (case-insensitive substring of the finding item), when_cap (a cap that fired in the same result).
+#     (case-insensitive substring of the finding item), when_cap (a cap that fired in the same result),
+#     key (the root's key, or the key that made a signature) and position (leaf, ca, root), both set
+#     for signature and root_key findings only.
 # - Every entry cites rules.yaml source keys. The loader rejects unknown fields and source keys.
 # - Changing a date changes grades (R15 reads chrome-p256-ca-distrust), so bump rules_version.
 
@@ -113,12 +115,36 @@ deadlines:
     applies_to:
       - {profile: [nist], status: [INTERIM], category: [key_exchange, leaf_key, intermediate_key, signature, root_key]}
 
+  # The two dates before R15's. Each sits on the finding it is about, so that the P-256 CA finding keeps
+  # showing 15 March. Public and unknown roots only (R15 fired), and no grade depends on them (D-152).
+  - id: apple-p256-issuance
+    date: "2027-01-15T00:00:00Z"
+    display: "15 January 2027"
+    authority: "Apple Root Program"
+    title: "CAs may no longer sign server certificates with an ECDSA P-256 key, so a renewal must be signed by a CA key that is not P-256"
+    note: "Certificates already issued by such a CA stop working on 15 March 2027."
+    source: [APPLE-P256]
+    applies_to:
+      - {category: [signature], position: [leaf], key: [ECDSA P-256], when_cap: [R15]}
+
+  - id: windows-p256-roots
+    date: "2027-02-23"
+    display: "23 February 2027"
+    authority: "Microsoft Trusted Root Program"
+    title: "Windows removes trust in ECDSA P-256 root certificates"
+    note: "Roots only. Microsoft gives no time of day, and other Microsoft products are to follow."
+    source: [MS-ROOTS-P256]
+    applies_to:
+      - {category: [root_key], key: [ECDSA P-256], when_cap: [R15]}
+
+  # The ID is older than Edge's and Apple's announcements; it stays, because R15, JSON reports and stored
+  # results use it.
   - id: chrome-p256-ca-distrust
     date: "2027-03-15T00:00:00Z"
     display: "15 March 2027"
-    authority: "Chrome Root Program"
-    title: "Chrome blocks certificates whose chain to a Chrome Root Store root relies on an ECDSA P-256 CA key (QuantumSSL rating guide R15)"
-    note: "Chrome says this date may move earlier, with less notice than usual."
-    source: [CHROME-P256]
+    authority: "Chrome, Microsoft Edge and Apple"
+    title: "Chrome, Edge (with WebView2) and Apple block certificates whose chain relies on an ECDSA P-256 CA key (QuantumSSL rating guide R15)"
+    note: "00:00 UTC is Chrome's time; Chrome says the date may move earlier, with less notice than usual. Edge says \"by\" this date. Firefox has announced no date."
+    source: [CHROME-P256, EDGE-P256, APPLE-P256]
     applies_to:
       - {category: [browser_trust]}

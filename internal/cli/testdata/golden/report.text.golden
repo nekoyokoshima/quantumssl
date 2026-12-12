@@ -1,4 +1,4 @@
-QuantumSSL dev: PQC readiness report, profile CNSA 2.0 (rules 1.5.0, rating 1.3.0)
+QuantumSSL dev: PQC readiness report, profile CNSA 2.0 (rules 1.6.0, rating 1.3.1)
 Assessed as of 2026-12-04T12:00:00Z
 Advisory output only. This is not a compliance certification. Graded against NSA PP-26-4956 using the QuantumSSL rating guide.
 
@@ -134,7 +134,7 @@ Trust: Issuer missing (only the leaf was supplied; its issuer CN=QuantumSSL test
 Caps: none
 A+: not awarded: the chain's trust could not be determined; some items could not be checked
 Note: Only the leaf certificate was supplied, so its chain and trust could not be assessed. Upload the full chain (leaf and intermediates) for a complete result.
-Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.
 
 Categories
   Authentication    100  (weight 100%, lowest of leaf key and weakest signature)
@@ -184,7 +184,7 @@ Inspection CI-SHA1 -> T: SHA-1 signature in the chain (below the root)
   What to do also draws on: NSA PP-26-4956 Appendix Table I
 Caps: none
 Note: Trust could not be determined: cannot verify the sha1WithRSAEncryption signature on CN=sha1.quantumssl.test,O=QuantumSSL test fixtures
-Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.
 
 Categories
   Authentication     20  (weight 100%, lowest of leaf key and weakest signature)

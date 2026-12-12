@@ -131,7 +131,7 @@ remedies:
   key-p256-nist:
     why: "NIST deprecates RSA, ECDSA and EdDSA signatures after 2030"
     source: [IR8547]
-    leaf: {do: "Move the server key off ECDSA P-256, and plan ML-DSA", why: "Chrome strongly encourages it", source: [CHROME-P256, IR8547]}
+    leaf: {do: "Move the server key off ECDSA P-256, and plan ML-DSA", why: "Chrome and Microsoft urge it", source: [CHROME-P256, EDGE-P256, IR8547]}
     ca: {do: "Plan to move to a CA that signs with ML-DSA"}
     root: {do: "Plan a post-quantum root of trust, such as ML-DSA", source: [IR8547, ADV-3]}
   key-rsa-small-cnsa2:
@@ -197,9 +197,9 @@ remedies:
   # ---------------------------------------------------------------- Findings QuantumSSL builds itself (IDs named in Go)
   early-data-off: {do: "Turn off 0-RTT (early data)", why: "the CNSA 2.0 TLS profile forbids it", source: [CNSA-TLS]}
   early-data-check: {do: "Check that 0-RTT (early data) is turned off", why: "QuantumSSL could not tell", source: [CNSA-TLS]}
-  p256-ca-public: {do: "Get a certificate from a CA that does not use an ECDSA P-256 key", why: "Chrome suggests a CNSA 1.0 one (P-384 or RSA 3072 or larger)", source: [CHROME-P256]}
+  p256-ca-public: {do: "Get a certificate from a CA that does not use an ECDSA P-256 key", why: "Chrome and Microsoft suggest a CNSA 1.0 one (P-384 or RSA 3072 or larger)", source: [CHROME-P256, EDGE-P256]}
   p256-ca-private-cnsa2: {do: "Move this private CA to P-384 or RSA 3072 or larger", why: "the advisory does not approve P-256", source: [ADV-1, ADV-T2]}
-  p256-ca-private-nist: {do: "Plan to move this private CA off ECDSA P-256", why: "Chrome's rule covers only public roots today, but other clients may follow", source: [CHROME-P256]}
+  p256-ca-private-nist: {do: "Plan to move this private CA off ECDSA P-256", why: "Chrome and Apple block only public CAs today, but other clients may follow", source: [CHROME-P256, APPLE-P256]}
   trust-untrusted: {do: "Serve a chain that ends at a trusted root", why: "for a private CA, add its root as a trust anchor", source: [PRG-2.1]}
   trust-issuer-missing: {do: "Supply the full chain, or the root as a trust anchor", why: "QuantumSSL needs it to check trust", source: [PRG-5]}
   trust-unverifiable: {do: "Check this chain with a tool that supports its signature algorithm", why: "QuantumSSL cannot verify it yet", source: [DEC]}   # D-056

@@ -66,7 +66,7 @@ type resultView struct {
 	// heading, the host a certificate result offers to scan, and the number of certificates.
 	Act, Passing []report.FindingRow
 	Alerts       []report.Text // other warnings, without their "Warning:" prefix
-	// Chrome is the red "Chrome warning" (owner's first-look review): only when R15 or
+	// Chrome is the red "Browser warning" (owner's first-look review): only when R15 or
 	// CI-CHROME-P256 changed the grade, worded from the browser-trust finding. Callouts are the
 	// engine's "Note:" notes (the R15 private-anchor case), shown at the top in petrol-tint;
 	// OtherNotes are the rest, in the Notes card.
@@ -293,8 +293,8 @@ type homeData struct {
 }
 
 // homeDeadlines is how many upcoming deadlines the home page shows before "Show all"
-// (owner's first-look review, 6 December 2026).
-const homeDeadlines = 4
+// (owner's first-look review, 6 December 2026). Five, so that 15 March 2027 is among them (D-152).
+const homeDeadlines = 5
 
 // weightRow is one category weight on the home page.
 type weightRow struct {

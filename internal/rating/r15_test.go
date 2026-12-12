@@ -121,7 +121,7 @@ func TestR15_Unknown(t *testing.T) {
 		assert.NotContains(t, res.CapIDs(), "R15")
 		assert.Equal(t, "A", res.Grade, "no cap, but no A+ either")
 		assert.Contains(t, res.APlusBlockers, "some items could not be checked")
-		assert.Contains(t, strings.Join(res.Notes, ";"), "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.")
+		assert.Contains(t, strings.Join(res.Notes, ";"), "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.")
 	})
 	t.Run("root not known", func(t *testing.T) {
 		ep := perfect()
@@ -130,7 +130,7 @@ func TestR15_Unknown(t *testing.T) {
 		assert.NotContains(t, res.CapIDs(), "R15")
 		assert.Equal(t, "A", res.Grade)
 		assert.Contains(t, res.APlusBlockers, "some items could not be checked")
-		assert.Contains(t, strings.Join(res.Notes, ";"), "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.")
+		assert.Contains(t, strings.Join(res.Notes, ";"), "Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.")
 	})
 	t.Run("ML-DSA chain with known root still gets A+", func(t *testing.T) {
 		assert.Equal(t, "A+", rate(t, perfect(), cnsa2).Grade)
@@ -165,15 +165,15 @@ func TestR15_CertificateOnly(t *testing.T) {
 	assert.Len(t, findingsIn(res, "browser_trust"), 2, "equal display subjects do not make one certificate")
 }
 
-// TestChromeLeafFinding: a P-256 leaf key gets Chrome's note in both profiles, no score change.
-func TestChromeLeafFinding(t *testing.T) {
+// TestP256LeafFinding: a P-256 leaf key gets the browsers' advice in both profiles, no score change.
+func TestP256LeafFinding(t *testing.T) {
 	t.Parallel()
 	ce := chain(ecKey("P-256"), rsaKey(3072), rsaKey(3072), sigRSA("SHA-384"))
 	for _, p := range []rating.Profile{cnsa2, nist} {
 		res := rate(t, row2(ce), p)
 		leaf := findingsIn(res, "leaf_key")
 		require.Len(t, leaf, 1)
-		assert.Contains(t, leaf[0].Detail, "Chrome strongly encourages moving server keys away from ECDSA P-256")
+		assert.Contains(t, leaf[0].Detail, "Chrome and Microsoft urge moving server keys off ECDSA P-256, and Apple urges CAs to stop issuing such certificates now.")
 		assert.Contains(t, leaf[0].Detail, "possibly with little notice")
 	}
 	res := rate(t, row2(chain(ecKey("P-384"), rsaKey(3072), rsaKey(3072), sigRSA("SHA-384"))), nist)
@@ -230,6 +230,109 @@ func TestDeadlines(t *testing.T) {
 	assert.Empty(t, res.Deadlines)
 	_, ok = res.NextDeadline(res.Findings[0])
 	assert.False(t, ok)
+}
+
+// TestP256Dates: Apple's and Windows' earlier dates sit on the findings they are about, for public
+// and unknown roots only, and the P-256 CA finding keeps 15 March as its next date (D-152, G127).
+func TestP256Dates(t *testing.T) {
+	t.Parallel()
+	const apple, windows = "apple-p256-issuance", "windows-p256-roots"
+	day := func(m time.Month, d int) time.Time { return time.Date(2027, m, d, 0, 0, 0, 0, time.UTC) }
+	with := func(ce rating.CertEvidence, a rating.AnchorKind, at time.Time) rating.CertEvidence {
+		ce.AnchorKind, ce.AssessedAt = a, at
+		return ce
+	}
+	p256Root := func() rating.CertEvidence { // RSA leaf <- RSA intermediate <- P-256 root
+		return chain(rsaKey(3072), rsaKey(3072), ecKey("P-256"), sigRSA("SHA-384"))
+	}
+	both := func() rating.CertEvidence { // RSA leaf <- P-256 intermediate <- P-256 root
+		return chain(rsaKey(3072), ecKey("P-256"), ecKey("P-256"), sigEC("SHA-256"))
+	}
+	named := func() rating.CertEvidence { // names that say P-256 do not make a P-256 key
+		ce := p256InterChain(rating.AnchorPublic, testNow)
+		ce.RootSubject, ce.Signatures[1].Subject = "CN=ECDSA P-256 (ECDSA P-256)", "CN=ECDSA P-256"
+		ce.Intermediates[0] = ecKey("P-384")
+		ce.Intermediates = append(ce.Intermediates, ecKey("P-256"))
+		ce.Signatures[0].SignerKey = keyPtr(ecKey("P-384"))
+		ce.Signatures[1].SignerKey = keyPtr(ecKey("P-256"))
+		return ce
+	}
+	caLeaf := func() rating.CertEvidence {
+		ce := p256InterChain(rating.AnchorPublic, testNow)
+		ce.LeafIsCA = true
+		return ce
+	}
+	cases := []struct {
+		name           string
+		ce             rating.CertEvidence
+		apple, windows bool
+	}{
+		{"P-256 intermediate/public", with(p256InterChain("", testNow), rating.AnchorPublic, testNow), true, false},
+		{"P-256 intermediate/unknown root counts as public", with(p256InterChain("", testNow), rating.AnchorUnknown, testNow), true, false},
+		{"P-256 intermediate/private", with(p256InterChain("", testNow), rating.AnchorPrivate, testNow), false, false},
+		{"P-256 root, RSA issuing CA/public", with(p256Root(), rating.AnchorPublic, testNow), false, true},
+		{"P-256 root, RSA issuing CA/private", with(p256Root(), rating.AnchorPrivate, testNow), false, false},
+		{"P-256 intermediate and root/public", with(both(), rating.AnchorPublic, testNow), true, true},
+		{"no assessment time", with(both(), rating.AnchorPublic, time.Time{}), false, false},
+		{"names only", with(named(), rating.AnchorPublic, testNow), false, false},
+		{"an uploaded CA certificate is not a server certificate", with(caLeaf(), rating.AnchorPublic, testNow), false, false},
+		{"P-256 leaf only", with(chain(ecKey("P-256"), rsaKey(3072), rsaKey(3072), sigRSA("SHA-384")), rating.AnchorPublic, testNow), false, false},
+	}
+	for _, tc := range cases {
+		for _, p := range []rating.Profile{cnsa2, nist} {
+			t.Run(tc.name+"/"+string(p), func(t *testing.T) {
+				res := rate(t, row2(tc.ce), p)
+				for _, f := range res.Findings {
+					first := f.Category == "signature" && strings.HasSuffix(f.Item, " on "+tc.ce.LeafSubject)
+					assert.Equal(t, tc.apple && first, contains(f.Deadlines, apple), "%s %s: Apple's date", f.Category, f.Item)
+					assert.Equal(t, tc.windows && f.Category == "root_key", contains(f.Deadlines, windows), "%s %s: Windows' date", f.Category, f.Item)
+				}
+				root := findingsIn(res, "root_key")[0]
+				assert.Equal(t, isP256Root(tc.ce) && tc.ce.AnchorKind != rating.AnchorPrivate,
+					strings.Contains(root.Detail, "If this root is in the Microsoft Trusted Root Program, Windows stops trusting it on 23 February 2027."), root.Detail)
+				for _, f := range findingsIn(res, "browser_trust") {
+					assert.Equal(t, []string{rules.ChromeP256Deadline}, f.Deadlines)
+				}
+			})
+		}
+	}
+
+	// Both sides of each date, and no grade moves before 15 March.
+	for _, tc := range []struct {
+		at                         time.Time
+		applePassed, windowsPassed bool
+	}{
+		{day(1, 15).Add(-time.Second), false, false}, {day(1, 15), true, false},
+		{day(2, 23).Add(-time.Second), true, false}, {day(2, 23), true, true}, {beforeChrome, true, true},
+	} {
+		res := rate(t, row2(with(both(), rating.AnchorPublic, tc.at)), nist)
+		assert.Equal(t, "B", res.Grade, tc.at)
+		got := map[string]bool{}
+		for _, d := range res.Deadlines {
+			got[d.ID] = d.Passed
+		}
+		assert.Equal(t, tc.applePassed, got[apple], tc.at)
+		assert.Equal(t, tc.windowsPassed, got[windows], tc.at)
+		d, ok := res.NextDeadline(findingsIn(res, "browser_trust")[0])
+		require.True(t, ok)
+		assert.Equal(t, rules.ChromeP256Deadline, d.ID, "the P-256 CA finding keeps 15 March")
+	}
+}
+
+func isP256Root(ce rating.CertEvidence) bool { return ce.Root != nil && ce.Root.Curve == "P-256" }
+
+// TestP256Texts: the finding names Chrome, Edge and Apple, says that Firefox has no date, and does
+// not call a root private as a fact or promise that Edge spares private CAs (D-152).
+func TestP256Texts(t *testing.T) {
+	t.Parallel()
+	detail := func(a rating.AnchorKind, at time.Time) string {
+		return findingsIn(rate(t, row2(p256InterChain(a, at)), nist), "browser_trust")[0].Detail
+	}
+	assert.Equal(t, "Chrome, Edge and Apple block publicly trusted chains that rely on an ECDSA P-256 CA key from 15 March 2027 (101 days left; Chrome says the date may move earlier). Firefox has announced no date.", detail(rating.AnchorPublic, testNow))
+	assert.Equal(t, "Chrome, Edge and Apple have blocked publicly trusted chains that rely on an ECDSA P-256 CA key since 15 March 2027: users of Chrome and Edge see a full-page warning. Firefox has announced no date.", detail(rating.AnchorPublic, atChrome))
+	assert.Equal(t, "Chrome, Edge and Apple block publicly trusted chains that rely on an ECDSA P-256 CA key from 15 March 2027 (assessment date unknown). Firefox has announced no date.", detail(rating.AnchorPublic, time.Time{}))
+	assert.True(t, strings.HasSuffix(detail(rating.AnchorUnknown, testNow), "Firefox has announced no date. The trust anchor is not known, so the chain is treated as public."))
+	assert.Equal(t, "This chain ends at a trust anchor that is not in the Chrome Root Store, so it is treated as private and no grade cap applies. Chrome and Apple block only CAs in their own root programmes from 15 March 2027; Microsoft does not say whether Edge spares private CAs.", detail(rating.AnchorPrivate, testNow))
 }
 
 func TestDeadlineView_Relative(t *testing.T) {

@@ -410,7 +410,7 @@ func (e *Engine) finish(c *evalCtx, res *Result, aplusReq []string, capInScope f
 	}
 	if c.cert.AnchorKind == AnchorPrivate && len(p256CAs(c.cert)) > 0 {
 		// A note, not a warning: no cap applies (owner's first-look review, 6 December 2026).
-		res.Notes = append(res.Notes, "Note: an ECDSA P-256 CA key is in this chain. Chrome's distrust (R15) covers only chains to Chrome Root Store roots, and this chain ends at a private trust anchor, so no grade cap applies. Other clients may follow.")
+		res.Notes = append(res.Notes, "Note: an ECDSA P-256 CA key is in this chain. The chain ends at a trust anchor that is not in the Chrome Root Store, so rule R15 sets no grade cap. Other clients may follow.")
 	}
 	res.Findings = e.findings(c, res.Kind)
 	res.Deadlines = e.attachDeadlines(c, res)

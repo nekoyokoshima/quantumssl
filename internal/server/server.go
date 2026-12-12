@@ -296,7 +296,7 @@ func untrustedHTML(v string) template.HTML {
 type chipData struct{ ID, Word string }
 
 // noticeData is a notice (_notice.html): its kind (info, warning, error), ARIA role and optional
-// chip label (the R15 "Chrome warning").
+// chip label (the R15 "Browser warning").
 type noticeData struct{ Kind, Role, Label string }
 
 // newNotice is the template function notice kind role [label]. Kinds and roles are fixed words:

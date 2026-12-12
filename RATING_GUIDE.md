@@ -4,9 +4,9 @@ How QuantumSSL grades a TLS server or an uploaded certificate.
 
 The method is the one of the [SSL Labs SSL Server Rating Guide](https://github.com/ssllabs/research/wiki/SSL-Server-Rating-Guide) (version 2009r), adapted to NSA advisory PP-26-4956, "Immediate Actions to Push Toward Post-Quantum". The four steps, the letter thresholds and the rule "zero in one category means zero overall" are the same. The scoring tables are different, so that readiness for post-quantum cryptography decides the grade. In this guide, "§" with a number means a section of the advisory.
 
-This guide describes **rating version 1.3.0**. The rules are data in the program: [`internal/rating/rating.yaml`](internal/rating/rating.yaml). Every result names the rules that applied to it, with their sources.
+This guide describes **rating version 1.3.1**. The rules are data in the program: [`internal/rating/rating.yaml`](internal/rating/rating.yaml). Every result names the rules that applied to it, with their sources.
 
-Grades are advisory. They are not a compliance certification. QuantumSSL is not affiliated with or endorsed by the NSA, NIST, Google or Qualys SSL Labs.
+Grades are advisory. They are not a compliance certification. QuantumSSL is not affiliated with or endorsed by the NSA, NIST, Google, Microsoft, Apple, Mozilla or Qualys SSL Labs.
 
 **Two profiles.** You choose what to grade against:
 
@@ -51,7 +51,7 @@ Two more grades stand outside this order: **T** (not trusted) and **M** (the cer
 
 Private CAs are legitimate. You can supply your own trust anchors, and a chain that ends at one counts as trusted. The report says which one was used.
 
-An ECDSA P-256 key in the server's own certificate is a finding in both profiles, because Chrome recommends moving away from it. It does not change the score by itself.
+An ECDSA P-256 key in the server's own certificate is a finding in both profiles, because Chrome and Microsoft urge moving away from it, and Apple urges CAs to stop issuing such certificates. It does not change the score by itself.
 
 ## 3. Category scores
 
@@ -149,19 +149,20 @@ They apply after the letter. If several caps apply, the lowest one counts. The r
 | R12 | TLS 1.3 is not supported | B at most | §2 |
 | R13 | The server's certificate names neither a CRL nor an OCSP address | A- at most | CNSA 2.0 TLS profile |
 | R14 | The server offers 0-RTT (early data) | A- at most | CNSA 2.0 TLS profile |
-| R15 | A CA in the chain, intermediate or root, has an ECDSA P-256 key (below) | B at most, then T | Chrome Root Program |
+| R15 | A CA in the chain, intermediate or root, has an ECDSA P-256 key (below) | B at most, then T | Chrome, Microsoft and Apple |
 | A+ | The grade is A and no cap applied; only TLS 1.3; every accepted group scores 100; every cipher is AES-256-GCM; the key and every signature in the chain score 100; the chain is trusted; nothing was left unchecked | A+ | Appendix; CNSA 2.0 TLS profile |
 
 Under `cnsa2`, A+ means exactly the CNSA 2.0 TLS profile: MLKEM1024, AES-256-GCM and ML-DSA-87, and nothing else.
 
 Expect most servers to get a B or a C under `cnsa2` today. Most servers do not offer post-quantum key exchange yet.
 
-**R15: Chrome and P-256.** From 15 March 2027, 00:00 UTC, Chrome blocks certificates whose chain to a root in Chrome's root store relies on a CA certificate with an ECDSA P-256 key. The Chrome Root Program's notice says the date may move earlier.
+**R15: browsers and P-256.** From 15 March 2027, 00:00 UTC, Chrome blocks certificates whose chain to a root in Chrome's root store relies on a CA certificate with an ECDSA P-256 key. Chrome says the date may move earlier. Microsoft Edge does the same by that day, and Apple blocks all CA certificates with such a key in its root programme on that day. Firefox has announced no date.
 - **Publicly trusted chain:** until that day B at most, with the days that are left. From that day on T, and the "if trusted" grade stays at B at most. Whether a chain is public is decided with a copy of Chrome's root store in the program. An unknown root counts as public.
-- **Private CA:** no cap, before or after the date, because Chrome's rule does not cover it. You get a finding and a warning instead.
+- **Private CA:** no cap, before or after the date. Chrome's rule does not cover private CAs, Apple's covers only CAs in its programme, and Microsoft does not say. You get a finding and a warning instead.
 - If the CA keys are not known, R15 does not apply, but there is no A+.
+- **Two earlier dates** are shown and change no grade: from 15 January 2027 Apple forbids CAs to sign server certificates with a P-256 key, and on 23 February 2027 Windows stops trusting P-256 root certificates.
 
-Sources: the [Chrome Root Program's notice](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o) and [Google's announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/), both of 3 December 2026.
+Sources, all of December 2026: the [Chrome Root Program's notice](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o) (3 December), [Google's announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/) (updated 11 December), [Microsoft Edge's announcement](https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/) (4 December), [Microsoft's root programme](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md) (4 December), [Apple's root programme policy 2.1](https://github.com/apple/apple-root-program/blob/main/policy.md) (10 December) and [Mozilla's post](https://blog.mozilla.org/en/mozilla/post-quantum-transition/) (3 December).
 
 ## 5. Uploaded certificates
 

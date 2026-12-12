@@ -266,7 +266,7 @@ func TestHomePage_Mockup(t *testing.T) {
 	all := len(in.s.eng().Rules.Deadlines())
 	lists := regexp.MustCompile(`(?s)<ol class="deadline-list">(.*?)</ol>`).FindAllStringSubmatch(page, -1)
 	require.Len(t, lists, 2)
-	assert.Equal(t, 4, strings.Count(lists[0][1], "<li"), "four upcoming deadlines")
+	assert.Equal(t, 5, strings.Count(lists[0][1], "<li"), "five upcoming deadlines")
 	assert.True(t, strings.HasPrefix(lists[0][1], `<li class="next"><span class="label-next">Next deadline</span>`))
 	assert.Equal(t, all, strings.Count(lists[1][1], "<li"), "every deadline in the disclosure")
 	assert.Contains(t, page, fmt.Sprintf("<summary>Show all %d deadlines</summary>", all))

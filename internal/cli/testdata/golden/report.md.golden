@@ -4,8 +4,8 @@
 |---|---|
 | Profile | CNSA 2.0 |
 | Tool | QuantumSSL dev |
-| Rules version | 1.5.0 |
-| Rating version | 1.3.0 |
+| Rules version | 1.6.0 |
+| Rating version | 1.3.1 |
 | Source | CLI |
 | Generated | 2026-12-04T12:00:00Z |
 
@@ -231,7 +231,7 @@ Revocation: Not checked.
 
 Note: Only the leaf certificate was supplied, so its chain and trust could not be assessed. Upload the full chain (leaf and intermediates) for a complete result.
 
-Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.
 
 ## `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`
 
@@ -321,7 +321,7 @@ Revocation: Not checked.
 
 Note: Trust could not be determined: cannot verify the sha1WithRSAEncryption signature on `CN=sha1.quantumssl.test,O=QuantumSSL test fixtures`
 
-Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome will stop trusting.
+Note: Not assessed: whether a CA in the chain has an ECDSA P-256 key that Chrome, Edge and Apple will stop trusting.
 
 ---
 

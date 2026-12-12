@@ -523,7 +523,7 @@ func TestCSS_GradeMapping(t *testing.T) {
 		assert.Equal(t, "var(--"+report.StatusToken(s)+")", r.get("background-color"), string(s))
 		assert.Equal(t, "var(--surface)", r.get("color"), string(s))
 	}
-	assert.Equal(t, "var(--grade-f)", find(".r15-warning").get("background-color"), "the R15 Chrome warning")
+	assert.Equal(t, "var(--grade-f)", find(".r15-warning").get("background-color"), "the R15 browser warning")
 	assert.Equal(t, "var(--grade-t)", find(".scan-failed").get("background-color"), "failed scans")
 }
 

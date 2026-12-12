@@ -4,8 +4,8 @@ QuantumSSL
 QuantumSSL report
 Profile CNSA 2.0
 Tool QuantumSSL test
-Rules version 1.5.0
-Rating version 1.3.0
+Rules version 1.6.0
+Rating version 1.3.1
 Source CLI
 Assessed as of 16 March 2027, 00:00 UTC (--as-of)
 Generated 4 December 2026, 12:00 UTC
@@ -317,23 +317,38 @@ other than P-384 and P-521. PP-26-4956
 Appendix Table II
 (CNSA 1.0); NSA
 PP-26-4956 §4
-4 Browser trust ECDSA P-256 CA key: Weak This chain ends at a private Chrome Root
-CN=QuantumSSL test trust anchor (not in the Program, CCADB
-intermediate Chrome Root Store). public list 3 Dec
-P-256,O=QuantumSSL Chrome's distrust from 15 2026, and Chrome
-test fixtures March 2027 covers only Security blog 3 Dec
-chains to Chrome Root Store 2026 (ECDSA P-256
-roots, so no grade cap CA distrust from 15
-applies. Mar 2027 00:00
-What to do: Move this private UTC for chains to a
-CA to P-384 or RSA 3072 or Chrome Root Store
-larger: the advisory does not root)
-approve P-256. What to do also
+4 Browser trust ECDSA P-256 CA key: Weak This chain ends at a trust Chrome Root
+CN=QuantumSSL test anchor that is not in the Program, CCADB
+intermediate Chrome Root Store, so it is public list 3 Dec
+P-256,O=QuantumSSL treated as private and no 2026, and Chrome
+test fixtures grade cap applies. Chrome Security blog 3 Dec
+and Apple block only CAs in 2026, updated 11
+their own root programmes Dec 2026 (ECDSA
+from 15 March 2027; P-256 CA distrust
+Microsoft does not say from 15 Mar 2027
+whether Edge spares private 00:00 UTC for
+CAs. chains to a Chrome
+What to do: Move this private Root Store root);
+CA to P-384 or RSA 3072 or Microsoft Edge Blog
+larger: the advisory does not 4 Dec 2026 (no
+approve P-256. trust in ECDSA
+P-256 CA keys by
+15 Mar 2027);
+Apple Root Program
+Policy 2.1 §1.7.1,
+10 Dec 2026
+(ECDSA P-256 CA
+keys: 15 Jan and 15
+Mar 2027)
+What to do also
 draws on: NSA
 PP-26-4956 §1;
 NSA PP-26-4956
 Appendix Table II
 (CNSA 1.0)
+Advisory output, not a compliance certification. Page 6 of 9. Generated 4 December 2026, 12:00 UTC.
+--- page 7
+Action Category Item Status Detail and what to do Source Deadline
 3 Root key RSA 3072 Interim From 2027 no new NSS NSA PP-26-4956
 (CN=QuantumSSL test product should have a Appendix Table II
 root burned-in root of trust that (CNSA 1.0); NIST IR
@@ -346,8 +361,6 @@ measure; include in the draws on: NSA
 mitigation plan (advisory §6). PP-26-4956 §4;
 What to do: Plan an NSA PP-26-4956
 ML-DSA-87 root of trust. Appendix Table I
-Advisory output, not a compliance certification. Page 6 of 9. Generated 4 December 2026, 12:00 UTC.
---- page 7
 TLS scan inventory
 • Target: mail.example.test:25 (192.0.2.10:25), SNI mail.example.test, STARTTLS smtp, 87 connections
 • Protocols accepted: SSL 2.0, TLS 1.2, TLS 1.3; refused: none

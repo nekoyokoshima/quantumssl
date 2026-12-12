@@ -223,7 +223,7 @@ func TestResultPage_R15Warning(t *testing.T) {
 	checkPage(t, "R15", page)
 	// A private anchor: no cap, so a petrol-tint note, not the red Chrome warning (owner's
 	// first-look review, 6 December 2026).
-	assert.Regexp(t, `<div class="notice notice-info" role="note"><strong class="notice-label">Note</strong><div><p>An ECDSA P-256 CA key is in this chain\. Chrome`, page)
+	assert.Regexp(t, `<div class="notice notice-info" role="note"><strong class="notice-label">Note</strong><div><p>An ECDSA P-256 CA key is in this chain\. The chain ends at a trust anchor that is not in the Chrome Root Store, so `, page)
 	assert.NotContains(t, page, "r15-warning")
 	assert.NotContains(t, page, `id="h-notes"`, "the note is not repeated in the Notes card")
 	assert.Contains(t, page, `<p class="meta">Browser trust, advisory action`, "categories as words")
@@ -287,7 +287,12 @@ func TestHomePage(t *testing.T) {
 	checkPage(t, "home internal", page)
 	assert.Contains(t, page, `<a class="mono recent-target" href="/scans/`+id+`"><bdi>www.example.com</bdi>:443</a>`, "the shared recent list")
 	assert.Contains(t, page, `<strong>15 March 2027</strong><span class="meta">in 100 days</span>`, "days remaining on the injected clock")
-	assert.Contains(t, page, `<span class="meta mono">Chrome Root Program</span>`)
+	assert.Contains(t, page, `<span class="meta mono">Chrome, Microsoft Edge and Apple</span>`)
+	first, _, _ := strings.Cut(page[strings.Index(page, `id="h-dl"`):], "<details")
+	for _, d := range []string{"15 January 2027", "23 February 2027", "15 March 2027"} {
+		assert.Contains(t, first, "<strong>"+d+"</strong>", "shown without opening the full list (D-152)")
+	}
+	assert.Contains(t, page, "a CA key that browsers will stop trusting")
 	assert.Contains(t, page, "Save to history")
 	assert.NotContains(t, page, `id="recent"`)
 	assert.NotContains(t, page, "recent.js")

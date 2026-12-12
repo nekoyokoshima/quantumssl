@@ -182,9 +182,8 @@ var predicates = map[string]func(*evalCtx) predResult{
 	"leaf_has_no_crl_dp_or_ocsp": func(c *evalCtx) predResult {
 		return flag(!c.cert.HasRevocationURL, "no CRL distribution point or OCSP URL in the leaf certificate")
 	},
-	// R15 (rating guide §4, DECISIONS D-083): Chrome's ECDSA P-256 CA distrust. A private anchor
-	// gets a WEAK finding and a warning, never this cap (Chrome's distrust covers Chrome Root
-	// Store chains only).
+	// R15 (rating guide §4, DECISIONS D-083): the ECDSA P-256 CA distrust of Chrome, Edge and Apple. A
+	// private anchor gets a WEAK finding and a note, never this cap (D-083, D-152).
 	"ca_key_p256_public_chain": func(c *evalCtx) predResult {
 		st := c.e.chromeP256(c)
 		switch {
@@ -353,9 +352,9 @@ func (s p256State) evidence() string {
 		what = strings.Join(s.subjects, ", ") + " have ECDSA P-256 keys"
 	}
 	if s.passed {
-		return fmt.Sprintf("%s; Chrome has distrusted P-256 CA keys since %s", what, s.deadline.Display)
+		return fmt.Sprintf("%s; Chrome, Edge and Apple have blocked P-256 CA keys since %s", what, s.deadline.Display)
 	}
-	return fmt.Sprintf("%s; Chrome distrusts P-256 CA keys from %s (%s left; the date may move earlier)", what, s.deadline.Display, Days(s.days))
+	return fmt.Sprintf("%s; Chrome, Edge and Apple block P-256 CA keys from %s (%s left; Chrome says the date may move earlier)", what, s.deadline.Display, Days(s.days))
 }
 
 // isP256 reports whether a key is ECDSA on P-256 (secp256r1).
